@@ -180,8 +180,18 @@ class DockerSandbox:
     def available() -> bool:
         if not shutil.which("docker"):
             return False
-        r = subprocess.run(["docker", "image", "inspect", DOCKER_IMAGE], capture_output=True)
-        return r.returncode == 0
+        # Docker Desktop occasionally reports a present image as missing for a moment; retry before
+        # falling back, because auto mode caches the backend choice for the life of the process.
+        for attempt in range(3):
+            try:
+                r = subprocess.run(["docker", "image", "inspect", DOCKER_IMAGE], capture_output=True, timeout=20)
+            except subprocess.TimeoutExpired:
+                r = None
+            if r is not None and r.returncode == 0:
+                return True
+            if attempt < 2:
+                time.sleep(1.5)
+        return False
 
     def _base(self, mounts: list[tuple[str, str, str]], mem="256m") -> list[str]:
         argv = ["docker", "run", "--rm", "-i", "--network", "none", "--read-only", "--cap-drop", "ALL",
