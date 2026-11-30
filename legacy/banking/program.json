@@ -1,0 +1,9 @@
+{
+  "id": "banking",
+  "title": "Legacy Banking Mainframe",
+  "cobol": "banking.cbl",
+  "invariants": "invariants.py",
+  "examples": "examples.json",
+  "modern_dir": "modern/banking",
+  "description": "Account deposits, withdrawals with fees and overdraft, and interest accrual over fixed-width records."
+}

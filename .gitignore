@@ -1,0 +1,15 @@
+*.dmg
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+node_modules/
+dist/
+.env
+data/
+*.sqlite
+build/
+.DS_Store
+frontend/test-results/
+frontend/playwright-report/

@@ -1,0 +1,20 @@
+{
+  "note": "Hand-written, example-based unit tests of 'ordinary' transactions, used ONLY as the baseline test style in the evaluation harness (configuration 2). Expected values come from independently executing the COBOL reference on these inputs.",
+  "cases": [
+    {"op":"DEP","cat":"S","bal":"1000.00","amt":"250.00","days":"0"},
+    {"op":"DEP","cat":"C","bal":"0.00","amt":"100.00","days":"0"},
+    {"op":"DEP","cat":"P","bal":"5000.00","amt":"1000.00","days":"0"},
+    {"op":"WDR","cat":"S","bal":"500.00","amt":"100.00","days":"0"},
+    {"op":"WDR","cat":"S","bal":"5000.00","amt":"2000.00","days":"0"},
+    {"op":"WDR","cat":"C","bal":"200.00","amt":"50.00","days":"0"},
+    {"op":"WDR","cat":"C","bal":"100.00","amt":"300.00","days":"0"},
+    {"op":"WDR","cat":"P","bal":"10000.00","amt":"2500.00","days":"0"},
+    {"op":"INT","cat":"S","bal":"1000.00","amt":"0.00","days":"30"},
+    {"op":"INT","cat":"C","bal":"1000.00","amt":"0.00","days":"30"},
+    {"op":"INT","cat":"P","bal":"20000.00","amt":"0.00","days":"365"},
+    {"op":"DEP","cat":"S","bal":"100.00","amt":"0.00","days":"0"},
+    {"op":"WDR","cat":"S","bal":"100.00","amt":"500.00","days":"0"},
+    {"op":"XXX","cat":"S","bal":"100.00","amt":"5.00","days":"0"},
+    {"op":"DEP","cat":"Z","bal":"100.00","amt":"5.00","days":"0"}
+  ]
+}

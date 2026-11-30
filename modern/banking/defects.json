@@ -1,0 +1,118 @@
+{
+ "defects": [
+  {
+   "id": "D01",
+   "category": "decimal-rounding",
+   "title": "Banker's rounding instead of half-up",
+   "description": "Fee/interest quantization uses ROUND_HALF_EVEN; COBOL ROUNDED is half-up.",
+   "find": "return x.quantize(CENT, rounding=ROUND_HALF_UP)",
+   "replace": "return x.quantize(CENT, rounding=ROUND_HALF_EVEN)",
+   "extra_import": "from decimal import ROUND_HALF_EVEN"
+  },
+  {
+   "id": "D02",
+   "category": "off-by-one",
+   "title": "Savings fee threshold off by one",
+   "description": "Fee charged at amount >= 1000.00 instead of > 1000.00.",
+   "find": "if amt > Decimal(\"1000.00\"):",
+   "replace": "if amt >= Decimal(\"1000.00\"):"
+  },
+  {
+   "id": "D03",
+   "category": "transaction-limit",
+   "title": "Withdrawal limit is exclusive",
+   "description": "Amounts equal to the per-category limit are rejected.",
+   "find": "if amt > WITHDRAW_LIMIT[cat]:",
+   "replace": "if amt >= WITHDRAW_LIMIT[cat]:"
+  },
+  {
+   "id": "D04",
+   "category": "interest-calculation",
+   "title": "360-day year",
+   "description": "Interest uses a 360-day denominator instead of 365.",
+   "find": "days / Decimal(365)",
+   "replace": "days / Decimal(360)"
+  },
+  {
+   "id": "D05",
+   "category": "interest-calculation",
+   "title": "Savings tier boundary exclusive",
+   "description": "3.25% tier applies above 10000.00 instead of at or above.",
+   "find": "bal >= Decimal(\"10000.00\")",
+   "replace": "bal > Decimal(\"10000.00\")"
+  },
+  {
+   "id": "D06",
+   "category": "sign-handling",
+   "title": "Interest accrues on negative balances",
+   "description": "Negative-balance guard replaced with an absolute-value test.",
+   "find": "if bal <= 0:\n        return {\"status\": \"OK\"",
+   "replace": "if abs(bal) == 0:\n        return {\"status\": \"OK\""
+  },
+  {
+   "id": "D07",
+   "category": "missing-validation",
+   "title": "Zero-amount deposit accepted",
+   "description": "The amount == 0 guard was dropped from deposits.",
+   "find": "def _deposit(bal: Decimal, amt: Decimal, cat: str) -> dict:  # L92-L110\n    if amt == 0:",
+   "replace": "def _deposit(bal: Decimal, amt: Decimal, cat: str) -> dict:  # L92-L110\n    if False:"
+  },
+  {
+   "id": "D08",
+   "category": "overflow-truncation",
+   "title": "Balance wraps instead of rejecting on overflow",
+   "description": "Deposit sum is reduced modulo 1e9 instead of rejecting with R05.",
+   "find": "    new = bal + amt\n    if new > MAX_BAL:\n        return _reject(bal, \"R05\")\n    return {\"status\": \"OK\", \"reason\": \"\", \"bal\": new, \"fee\": Decimal(\"0.00\"), \"interest\": Decimal(\"0.00\")}\n\n\ndef _withdraw",
+   "replace": "    new = (bal + amt) % Decimal(\"1000000000\")\n    return {\"status\": \"OK\", \"reason\": \"\", \"bal\": new, \"fee\": Decimal(\"0.00\"), \"interest\": Decimal(\"0.00\")}\n\n\ndef _withdraw"
+  },
+  {
+   "id": "D09",
+   "category": "state-transition",
+   "title": "Overdraft floor exclusive",
+   "description": "Withdrawals landing exactly on the overdraft floor are rejected.",
+   "find": "if new < OVERDRAFT_FLOOR[cat]:",
+   "replace": "if new <= OVERDRAFT_FLOOR[cat]:"
+  },
+  {
+   "id": "D10",
+   "category": "transaction-limit",
+   "title": "Checking deposit limit copied from premium",
+   "description": "Checking accounts accept deposits up to 500000.00.",
+   "find": "\"C\": Decimal(\"50000.00\"), \"P\": Decimal(\"500000.00\")}  # L96",
+   "replace": "\"C\": Decimal(\"500000.00\"), \"P\": Decimal(\"500000.00\")}  # L96"
+  },
+  {
+   "id": "D11",
+   "category": "decimal-rounding",
+   "title": "Truncation instead of rounding",
+   "description": "Fee/interest quantization truncates toward zero.",
+   "find": "return x.quantize(CENT, rounding=ROUND_HALF_UP)",
+   "replace": "return x.quantize(CENT, rounding=ROUND_DOWN)",
+   "extra_import": "from decimal import ROUND_DOWN"
+  },
+  {
+   "id": "D12",
+   "category": "missing-validation",
+   "title": "Non-numeric input not rejected",
+   "description": "The R07 numeric validation was removed; bad input crashes.",
+   "find": "if not all(isinstance(v, Decimal) for v in (bal, amt, days)):",
+   "replace": "if False:"
+  },
+  {
+   "id": "D13",
+   "category": "off-by-one",
+   "title": "Interest day limit off by one",
+   "description": "Day counts of 366 are rejected (R06).",
+   "find": "if days > 366:",
+   "replace": "if days > 365:"
+  },
+  {
+   "id": "D14",
+   "category": "state-transition",
+   "title": "Checking overdraft fee skipped at zero balance",
+   "description": "Overdraft fee applies when the post-withdrawal balance is below zero; mutant requires strictly below -0.01.",
+   "find": "if after < 0:\n            fee = Decimal(\"35.00\")",
+   "replace": "if after < Decimal(\"-0.01\"):\n            fee = Decimal(\"35.00\")"
+  }
+ ]
+}

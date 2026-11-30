@@ -1,0 +1,6 @@
+pyproject.toml
+necro.egg-info/PKG-INFO
+necro.egg-info/SOURCES.txt
+necro.egg-info/dependency_links.txt
+necro.egg-info/requires.txt
+necro.egg-info/top_level.txt
