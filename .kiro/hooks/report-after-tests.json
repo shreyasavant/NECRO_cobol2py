@@ -1,0 +1,19 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "refresh-report-after-green-tests",
+      "description": "When the agent finishes a turn, offer to run the tests and, only if they all pass (&&), regenerate the report.",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "make test && make report" },
+      "timeout": 1200,
+      "confirm": {
+        "question": "Run `make test` and, if green, `make report`?",
+        "options": [
+          { "id": "run", "label": "Run tests, then report", "run": true },
+          { "id": "skip", "label": "Not now", "run": false }
+        ]
+      }
+    }
+  ]
+}

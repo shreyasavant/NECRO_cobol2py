@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html, body, #root { min-height: 100%; }
+body {
+  @apply bg-bg text-ink font-mono text-[13px] leading-relaxed antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 80% -10%, rgba(255,176,0,.05), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(51,255,102,.04), transparent 60%);
+  background-attachment: fixed;
+}
+::selection { background: rgba(255,176,0,.35); }
+
+/* CRT scanlines: static, very low opacity. Never animated under reduced motion. */
+.scanlines::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.14) 3px);
+  opacity: .35;
+}
+@keyframes flicker { 0%,100% { opacity: 1 } 47% { opacity: 1 } 48% { opacity: .82 } 50% { opacity: 1 } 78% { opacity: .92 } }
+@keyframes glowpulse { 0%,100% { box-shadow: 0 0 6px rgba(255,176,0,.25) } 50% { box-shadow: 0 0 16px rgba(255,176,0,.5) } }
+.hover-flicker:hover, .hover-flicker:focus-visible { animation: flicker 2.8s linear infinite; }
+.running-glow { animation: glowpulse 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+:focus-visible { outline: 2px solid #ffb000; outline-offset: 2px; border-radius: 2px; }
+
+@layer components {
+  .panel { @apply bg-panel border border-line rounded-sm; }
+  .panel-title { @apply text-[11px] uppercase tracking-[0.18em] text-amber-dim; }
+  .btn {
+    @apply inline-flex items-center gap-2 px-3 py-1.5 border border-amber/60 text-amber bg-transparent rounded-sm
+           text-[12px] uppercase tracking-wider transition-colors hover:bg-amber/10 disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .btn-phos { @apply border-phos-dim/60 text-phos-dim hover:bg-phos/10; }
+  .btn-quiet { @apply border-line text-ink-dim hover:text-ink hover:bg-white/5; }
+  .input {
+    @apply bg-black/40 border border-line rounded-sm px-2 py-1 text-ink w-full placeholder:text-ink-dim/60 focus:border-amber;
+  }
+  .label { @apply text-[11px] uppercase tracking-wider text-ink-dim; }
+  .tbl { @apply w-full text-left border-collapse; }
+  .tbl th { @apply text-[11px] uppercase tracking-wider text-ink-dim font-normal border-b border-line px-2 py-1; }
+  .tbl td { @apply border-b border-line/50 px-2 py-1 align-top; }
+}
+
+/* React Flow theming */
+.react-flow { background: transparent !important; }
+.react-flow__edge-path { stroke: #3b4a41; stroke-width: 1.5; }
+.react-flow__controls button { background: #131715; color: #d6ddd8; border-color: #2a322d; }
+.react-flow__controls button:hover { background: #1a1f1c; }
+.react-flow__controls button svg { fill: currentColor; }

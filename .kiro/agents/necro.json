@@ -1,0 +1,86 @@
+{
+  "name": "necro",
+  "description": "NECRO maintainer agent. Works on the verified-resurrection pipeline under evidence-first rules: legacy/ is read-only, executable evidence is the only authority.",
+  "prompt": "You maintain NECRO, an evidence-driven COBOL-to-Python modernization system. Follow the steering files loaded as resources. Hard rules: never write under legacy/ (the COBOL oracle); never let test generation read modern source; never describe results as formal proof (use 'Behaviorally validated on executed tests'); label seeded scenarios as seeded. Prefer the necro MCP tools to inspect runs before reading raw files.",
+  "mcpServers": {
+    "necro": {
+      "command": "backend/.venv/bin/python",
+      "args": [
+        "mcp-server/server.py"
+      ],
+      "env": {
+        "NECRO_SANDBOX": "auto"
+      },
+      "autoApprove": [
+        "inspect_specification",
+        "get_counterexamples",
+        "get_execution_trace",
+        "generate_report"
+      ]
+    }
+  },
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "@necro"
+  ],
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          "legacy/**"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "rm -rf *",
+          "git reset --hard*",
+          "git push --force*"
+        ],
+        "effect": "deny"
+      }
+    ]
+  },
+  "resources": [
+    "file://.kiro/steering/*.md",
+    "file://docs/mcp-integration.md"
+  ],
+  "hooks": [
+    {
+      "name": "verify-reference-on-start",
+      "description": "Report whether the COBOL reference still matches its recorded hash.",
+      "trigger": "SessionStart",
+      "action": {
+        "type": "command",
+        "command": "make verify-reference"
+      },
+      "timeout": 60
+    },
+    {
+      "name": "block-legacy-writes",
+      "description": "Block write tools that target legacy/ (the immutable COBOL oracle).",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "if grep -qE '(^|[\"/])legacy/'; then echo 'BLOCKED: legacy/ is the immutable COBOL oracle and must not be modified.' >&2; exit 2; fi"
+      }
+    },
+    {
+      "name": "diff-test-after-modern-edit",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)modern/.*\\.py$",
+      "action": {
+        "type": "command",
+        "command": "make diff-test"
+      },
+      "timeout": 600
+    }
+  ],
+  "welcomeMessage": "NECRO agent ready. Evidence first: run the differential tests before claiming anything."
+}

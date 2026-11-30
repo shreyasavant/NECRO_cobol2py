@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "differential-regression-on-modern-edit",
+      "description": "A modern/ Python module changed: re-run differential tests against the COBOL oracle.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)modern/.*\\.py$",
+      "action": { "type": "command", "command": "make diff-test" },
+      "timeout": 600
+    }
+  ]
+}

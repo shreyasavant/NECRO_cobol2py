@@ -428,9 +428,10 @@ def validate(ex: Executor, impl: Path, spec: SuiteSpec, progress: Callable[[str,
     groups = cluster(mms)
     counterexamples = []
     if spec.do_shrink:
-        for g in groups[: spec.max_shrink_clusters]:
+        for ci, g in enumerate(groups[: spec.max_shrink_clusters]):
             ce = shrink(ex, impl, g[0])
             ce["cluster_size"] = len(g)
+            ce["cluster"] = ci
             counterexamples.append(ce)
             emit("counterexample", {"category": ce["category"], "line": ce["line"], "cluster_size": len(g),
                                     "shrink_steps": ce["shrink_steps"]})

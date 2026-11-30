@@ -1,0 +1,21 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "check-frontend",
+      "description": "Frontend source changed: run the frontend check.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)frontend/",
+      "action": { "type": "command", "command": "make check-frontend" },
+      "timeout": 600
+    },
+    {
+      "name": "check-backend",
+      "description": "Backend Python changed: run the backend check.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)backend/necro/.*\\.py$",
+      "action": { "type": "command", "command": "make check-backend" },
+      "timeout": 600
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "necro": {
+      "command": "backend/.venv/bin/python",
+      "args": ["mcp-server/server.py"],
+      "env": { "NECRO_SANDBOX": "auto" },
+      "disabled": false,
+      "autoApprove": [
+        "inspect_specification",
+        "get_counterexamples",
+        "get_execution_trace",
+        "generate_report"
+      ]
+    }
+  }
+}

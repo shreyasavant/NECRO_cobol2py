@@ -127,6 +127,7 @@ class Orchestrator:
         final_validation: dict[str, Any] | None = None
         ex: Executor | None = None
         ref_sha = self.program.source_sha256
+        self.reference_intact = True
         try:
             self.emit("orchestrator", "run_started", {
                 "config": asdict(cfg), "seeded": cfg.mode == "seeded",
@@ -247,6 +248,7 @@ class Orchestrator:
             self.verify_reference(ref_sha, "end of run")
             self.emit("orchestrator", "reference_verified", {"source_sha256": ref_sha, "unchanged": True})
         except ReferenceChanged as e:
+            self.reference_intact = False
             outcome, reason = "ERROR", str(e)
             self.emit("orchestrator", "reference_modified", {"error": str(e)})
         except Exception as e:  # noqa: BLE001 - explicit failure state with persisted trace
@@ -261,7 +263,7 @@ class Orchestrator:
             "wall_seconds": round(time.perf_counter() - self.t0, 3),
             "sandbox": ex.sandbox.name if ex else None,
             "exec_records": [r.to_json() for r in ex.records] if ex else [],
-            "reference_sha256": ref_sha,
+            "reference_sha256": ref_sha, "reference_intact": self.reference_intact,
             "seeded_disclosure": (self.program.seeded() or {}).get("disclosure") if cfg.mode == "seeded" else None,
             "injected_defects": (self.program.seeded() or {}).get("injected_defects") if cfg.mode == "seeded" else None,
         }

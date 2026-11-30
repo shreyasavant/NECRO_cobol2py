@@ -42,13 +42,10 @@ def _defects(first: dict[str, Any] | None) -> list[dict[str, Any]]:
     if not first:
         return []
     out = []
-    ces = {c["category"] + "|" + ",".join(sorted(c["diff_fields"])): c for c in first["counterexamples"]}
+    by_cluster = {c.get("cluster"): c for c in first["counterexamples"]}
     for cl in first["clusters"]:
-        key = cl["category"] + "|" + ",".join(sorted(cl["diff_fields"]))
-        ce = next((c for c in first["counterexamples"] if c["line"] and c.get("cluster_size") == cl["size"]
-                   and c["category"] == cl["category"]), ces.get(key))
         out.append({"cluster": cl["id"], "category": cl["category"], "failing_cases": cl["size"],
-                    "diff_fields": cl["diff_fields"], "minimized_counterexample": ce})
+                    "diff_fields": cl["diff_fields"], "minimized_counterexample": by_cluster.get(cl["id"])})
     return out
 
 
@@ -70,7 +67,7 @@ def build_report(program: Program, run: dict[str, Any], spec: dict[str, Any],
         "schema": SCHEMA_VERSION,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "program": {"id": program.id, "title": program.title, "source_sha256": program.source_sha256,
-                    "legacy_immutable_verified": True},
+                    "legacy_immutable_verified": bool(run.get("reference_intact", False))},
         "run": {"id": run["run_id"], "mode": run["mode"], "seeds": {"dev": run["config"]["seed"],
                                                                      "heldout": run["config"]["heldout_seed"]},
                 "sandbox": run["sandbox"], "wall_seconds": run["wall_seconds"]},

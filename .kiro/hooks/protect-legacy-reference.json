@@ -1,0 +1,47 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "block-legacy-writes",
+      "description": "Block write tools that target legacy/ (the immutable COBOL oracle). Exit code 2 blocks the tool call.",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "if grep -qE '(^|[\"/])legacy/'; then echo 'BLOCKED: legacy/ is the immutable COBOL oracle and must not be modified.' >&2; exit 2; fi"
+      }
+    },
+    {
+      "name": "verify-reference-after-legacy-change",
+      "description": "A file under legacy/ changed (or shell/other tooling did it): run the protected reference check.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)legacy/",
+      "action": { "type": "command", "command": "make verify-reference" },
+      "timeout": 120
+    },
+    {
+      "name": "revert-legacy-change",
+      "description": "Ask the agent to revert any legacy/ modification.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)legacy/",
+      "action": {
+        "type": "agent",
+        "prompt": "A file under legacy/ was modified. legacy/ is the immutable COBOL oracle. Revert the change now (git checkout -- <path>, or restore the original content), re-run `make verify-reference`, and tell the user what happened. Do not continue the original task until the reference is verified unchanged."
+      }
+    },
+    {
+      "name": "verify-reference-after-legacy-create",
+      "trigger": "PostFileCreate",
+      "matcher": "(^|/)legacy/",
+      "action": { "type": "command", "command": "make verify-reference" },
+      "timeout": 120
+    },
+    {
+      "name": "verify-reference-after-legacy-delete",
+      "trigger": "PostFileDelete",
+      "matcher": "(^|/)legacy/",
+      "action": { "type": "command", "command": "make verify-reference" },
+      "timeout": 120
+    }
+  ]
+}

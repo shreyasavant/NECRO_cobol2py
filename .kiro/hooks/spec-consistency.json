@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "check-spec-consistency",
+      "description": "A spec document changed: check specs for consistency (structure, property/test references).",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)\\.kiro/specs/.*\\.md$",
+      "action": { "type": "command", "command": "make check-specs" },
+      "timeout": 120
+    }
+  ]
+}

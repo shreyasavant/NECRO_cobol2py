@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "check-api-contract",
+      "description": "The REST API changed: run the API contract check.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)backend/necro/api/.*\\.py$",
+      "action": { "type": "command", "command": "make check-contract" },
+      "timeout": 300
+    }
+  ]
+}
