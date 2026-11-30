@@ -9,7 +9,7 @@
  "repairs": [
   {
    "file": "seeded/recorded_repair_1.py",
-   "root_cause": "The order total is quantized with ROUND_HALF_EVEN. COBOL COMPUTE ... ROUNDED is half-up, so a total of 30.625 must become 30.63. Fix: quantize with ROUND_HALF_UP."
+   "root_cause": "The order total is quantized with ROUND_HALF_EVEN. COBOL COMPUTE ... ROUNDED is half-up, so an exact half-cent total such as 1 x 0.05 x 90 / 100 = 0.045 must become 0.05, not 0.04. Fix: quantize with ROUND_HALF_UP."
   },
   {
    "file": "seeded/recorded_repair_2.py",

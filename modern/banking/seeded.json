@@ -9,7 +9,7 @@
  "repairs": [
   {
    "file": "seeded/recorded_repair_1.py",
-   "root_cause": "The fee quantization in _q() uses ROUND_HALF_EVEN. COBOL ROUNDED rounds half away from zero, so exact half-cent ties such as 0.0025 * 2.00 = 0.005 must round up to 0.01 (fee 0.75, not 0.74). Fix: quantize with ROUND_HALF_UP."
+   "root_cause": "The fee quantization in _q() uses ROUND_HALF_EVEN. COBOL ROUNDED rounds half away from zero, so exact half-cent ties must round up: a premium overdraft of 330.00 gives 330.00 * 0.0025 = 0.825, which COBOL stores as 0.83 and ROUND_HALF_EVEN gives 0.82. Fix: quantize with ROUND_HALF_UP."
   },
   {
    "file": "seeded/recorded_repair_2.py",

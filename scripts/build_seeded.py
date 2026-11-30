@@ -23,7 +23,8 @@ SCENARIOS = {
         "defects": ["D01", "D05"],
         "repairs": [
             ("D05", "The fee quantization in _q() uses ROUND_HALF_EVEN. COBOL ROUNDED rounds half away from zero, so exact "
-                    "half-cent ties such as 0.0025 * 2.00 = 0.005 must round up to 0.01 (fee 0.75, not 0.74). "
+                    "half-cent ties must round up: a premium overdraft of 330.00 gives 330.00 * 0.0025 = 0.825, which COBOL "
+                    "stores as 0.83 and ROUND_HALF_EVEN gives 0.82. "
                     "Fix: quantize with ROUND_HALF_UP."),
             (None, "The savings interest tier check uses bal > 10000.00 but the COBOL source (IF IN-BAL >= 10000.00) applies the "
                    "3.25% rate at exactly 10000.00. Fix: use >= so the boundary value belongs to the higher tier."),
@@ -32,8 +33,8 @@ SCENARIOS = {
     "inventory": {
         "defects": ["I01", "I03"],
         "repairs": [
-            ("I03", "The order total is quantized with ROUND_HALF_EVEN. COBOL COMPUTE ... ROUNDED is half-up, so a total of "
-                    "30.625 must become 30.63. Fix: quantize with ROUND_HALF_UP."),
+            ("I03", "The order total is quantized with ROUND_HALF_EVEN. COBOL COMPUTE ... ROUNDED is half-up, so an "
+                    "exact half-cent total such as 1 x 0.05 x 90 / 100 = 0.045 must become 0.05, not 0.04. Fix: quantize with ROUND_HALF_UP."),
             (None, "The 10% volume discount uses qty > 100 but the COBOL EVALUATE tests WS-QTY-ABS >= 100. "
                    "Fix: use >= so exactly 100 units earns the 10% tier."),
         ],
