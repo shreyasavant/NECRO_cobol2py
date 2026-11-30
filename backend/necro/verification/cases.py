@@ -39,12 +39,18 @@ def _isolated_constants():
     @contextlib.contextmanager
     def cm():
         orig = _prov._get_local_constants
+        orig_cache = getattr(_prov, "CONSTANTS_CACHE", None)
         empty = _prov.Constants()
         _prov._get_local_constants = lambda: empty
+        if orig_cache is not None:
+            # the per-choice-type cache may already hold local constants from earlier Hypothesis use
+            _prov.CONSTANTS_CACHE = type(orig_cache)(1024)
         try:
             yield
         finally:
             _prov._get_local_constants = orig
+            if orig_cache is not None:
+                _prov.CONSTANTS_CACHE = orig_cache
     return cm()
 
 INVALID_NUMERIC = ["ABC", "   ", "1.5", "+-1", "99X"]

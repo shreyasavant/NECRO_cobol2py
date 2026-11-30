@@ -54,3 +54,10 @@ NECRO makes **no** claim that its pipeline runs inside Crew, uses the Crew Task 
 - `make` targets referenced by hooks were not present at authoring time.
 - Whether the `Stop` hook's `make test && make report` suits every session (runtime cost) is a judgment, not a verified fact.
 - Kiro Crew eligibility rules for the hackathon category: not found in the docs; check the contest rules separately.
+
+## Executed checks (this repository)
+- `kiro-cli mcp list` shows the `necro` server; `kiro-cli mcp status --name necro` reports the configured command and env.
+- **End-to-end MCP call from Kiro CLI (verified):**
+  `kiro-cli chat --no-interactive --trust-tools='@necro/execute_legacy' "Call the necro MCP tool execute_legacy ..."` ran `@necro/execute_legacy`, which executed the compiled COBOL binary in the sandbox and returned `OK   -0000002987500000007500000000000` (fee `0.75`).
+- `kiro-cli agent validate --path .kiro/agents/necro.json` exits 0 and `kiro-cli agent list` lists `necro` (Workspace, v3 format).
+- **Not working:** `kiro-cli chat --no-interactive --agent necro` (both default engine and `--v2`) fails with `Mode 'necro' not found` on this CLI version. Interactive selection of the agent was not tested. The MCP server is reachable from the default agent through the workspace `mcp.json`.

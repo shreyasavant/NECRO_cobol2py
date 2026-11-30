@@ -182,3 +182,19 @@ def test_suite_independent_of_import_context():
                            cwd=str(ROOT / "backend")).stdout.strip()
             for imp in ("", "import necro.orchestrator", "import necro.api.app")}
     assert len(outs) == 1 and len(next(iter(outs))) == 64, outs
+
+
+def test_suite_stable_after_unrelated_hypothesis_use():
+    """Regression: Hypothesis's CONSTANTS_CACHE must not leak local constants into NECRO suites."""
+    from hypothesis import given, settings, strategies as st2
+    p = get_program("inventory")
+    ex = Executor(p)
+    spec = SuiteSpec(seed=1, n_random=600, n_boundary=200, n_sweep=300, n_relational=100)
+    before = build_suite(ex, spec)
+
+    @settings(max_examples=200, database=None)
+    @given(st2.integers(), st2.text(), st2.decimals(allow_nan=False))
+    def other(a, b, c):
+        pass
+    other()
+    assert build_suite(ex, spec) == before

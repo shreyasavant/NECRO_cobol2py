@@ -1,6 +1,6 @@
 # NECRO MCP integration
 
-NECRO exposes its pipeline to Kiro through an MCP stdio server, `mcp-server/server.py` (Python `mcp` package, listed in `backend/pyproject.toml`). The server is written separately from this document; the tool contract below is the agreed interface. Tests: `tests/test_mcp_server.py` (planned).
+NECRO exposes its pipeline to Kiro through an MCP stdio server, `mcp-server/server.py` (Python `mcp` package, listed in `backend/pyproject.toml`). Tests: `tests/test_mcp_server.py`.
 
 ## Configuration
 Workspace file `.kiro/settings/mcp.json` (also embedded in `.kiro/agents/necro.json`):
@@ -19,29 +19,24 @@ kiro-cli mcp add --name necro --scope workspace \
   --command backend/.venv/bin/python --args mcp-server/server.py \
   --env NECRO_SANDBOX=auto --force
 kiro-cli mcp list
-kiro-cli mcp status necro
+kiro-cli mcp status --name necro
 kiro-cli --agent necro        # custom agent from .kiro/agents/necro.json
 ```
 Validate the agent file: `kiro-cli agent validate --path .kiro/agents/necro.json`.
 
 ## Tools
-All tools take `program_id` (string, e.g. `banking`, `inventory`, or an uploaded id) or a `run_id` (`YYYYMMDD-HHMMSS-xxxxxx`). `record` is one fixed-width input line (the COBOL `IN-REC` text). `implementation` uses the same selectors as the REST API: `reference`, `seeded`, or `run:<run_id>:<n>`. Return values are JSON objects. Errors are returned as MCP tool errors with a message, never as a silent empty result.
+Implemented in `mcp-server/server.py`; checked by `tests/test_mcp_server.py` (tool list, error shape, report parity with the REST API). `record` is an object of API-key fields with string values, e.g. `{"op":"WDR","cat":"P","bal":"2.00","amt":"300.00","days":"0"}` (keys from `inspect_specification` → `io_contract.api_keys.input`). `implementation` is `reference`, `seeded`, or `run:<run_id>:<n>`. Results are JSON text; failures return `{"error": ..., "status"?: ...}`.
 
-| Tool | Args | Returns | Backing code |
-|---|---|---|---|
-| `compile_cobol` | `program_id` | compiler version, sandbox backend, binary SHA-256, source SHA-256, record widths | `Executor.compiled`, `sandbox.compile_cobol` |
-| `execute_legacy` | `program_id`, `record` | `{input, output_line, output_fields, sandbox}` from the compiled COBOL binary | `Executor.run_legacy`, `out_api` |
-| `execute_modern` | `program_id`, `implementation`, `record` | `{output_line, output_fields, error, sandbox}` from the Python module run in the sandbox | `Executor.run_modern`, `encode_modern` |
-| `run_differential_tests` | `program_id`, `implementation`, `seed?`, `quick?` | validation summary: `n_cases`, `n_mismatches`, `mismatch_categories`, clusters, minimized counterexamples, invariant and metamorphic results, determinism, `passed`, `sandbox_backend` | `verification.engine.validate`. `quick` means a reduced `SuiteSpec` size; it is a smaller test, not a different standard |
-| `get_counterexamples` | `run_id`, `iteration?` | minimized counterexamples from artifact `validation_<iteration>` (default: latest) | `store.get_artifact` |
-| `inspect_specification` | `program_id` | Archaeologist spec (layouts, rules, reject codes, boundary literals, invariants, limitations) | `Archaeologist().run` |
-| `get_execution_trace` | `run_id`, `after?` | ordered persisted events with `seq > after` | `store.events_since` |
-| `generate_report` | `run_id`, `format: json|markdown` | the `necro.report/1` report or its Markdown rendering | `store` artifact `report`, `reports.builder.to_markdown` |
-
-Semantics worth knowing:
-- `execute_legacy` and `execute_modern` on the same `record` is the smallest differential experiment; equal `output_line` values mean the byte-identical comparison `compare()` uses passes for that record.
-- A run `report` for a seeded run contains `seeded_scenario`; relay it when summarizing.
-- `run_differential_tests` is a bounded, single-implementation check. It does not start the Repair loop and does not claim `VALIDATED`; only the orchestrator's held-out stage does.
+| Tool | Args | Returns |
+|---|---|---|
+| `compile_cobol` | `program_id` | `source_sha256`, `compiler`, `sandbox` |
+| `execute_legacy` | `program_id`, `record` | `input_line`, `legacy {line, fields}`, `sandbox` |
+| `execute_modern` | `program_id`, `implementation`, `record` | `input_line`, `legacy`, `modern {line, error, fields}`, `match`, `mismatch`, `sandbox` |
+| `run_differential_tests` | `program_id`, `implementation="reference"`, `seed=1`, `quick=true` | full validation result minus per-case rows (`n_cases`, `n_mismatches`, clusters, minimized counterexamples, invariants, metamorphic, determinism, `passed`, `sandbox_backend`). `quick` = smaller suite, same pass criteria |
+| `get_counterexamples` | `run_id`, `iteration?` | `[{iteration, n_mismatches, counterexamples}]` |
+| `inspect_specification` | `program_id` | Archaeologist spec |
+| `get_execution_trace` | `run_id`, `after=0` | ordered persisted events |
+| `generate_report` | `run_id`, `format="json"|"markdown"` | `necro.report/1` report or Markdown |
 
 ## How a judge can inspect a workflow
 1. `make demo` (or start `make up` and use the dashboard) to produce a seeded run; note the `run_id`.
