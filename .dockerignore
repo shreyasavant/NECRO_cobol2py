@@ -1,0 +1,12 @@
+*.dmg
+.git
+**/.venv
+**/node_modules
+**/__pycache__
+.hypothesis
+.pytest_cache
+data
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+.env
