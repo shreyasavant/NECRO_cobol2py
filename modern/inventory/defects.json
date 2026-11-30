@@ -1,0 +1,102 @@
+{
+ "defects": [
+  {
+   "id": "I01",
+   "category": "decimal-rounding",
+   "title": "Banker's rounding on order total",
+   "description": "Order total quantized half-even instead of half-up.",
+   "find": "rounding=ROUND_HALF_UP)\n    return _ok(req, req[\"onhand\"] - filled",
+   "replace": "rounding=ROUND_HALF_EVEN)\n    return _ok(req, req[\"onhand\"] - filled",
+   "extra_import": "from decimal import ROUND_HALF_EVEN"
+  },
+  {
+   "id": "I02",
+   "category": "off-by-one",
+   "title": "Reorder flag exclusive",
+   "description": "Flag set when on-hand < reorder point instead of <=.",
+   "find": "\"Y\" if new_onhand <= req[\"reorder\"] else \"N\"",
+   "replace": "\"Y\" if new_onhand < req[\"reorder\"] else \"N\""
+  },
+  {
+   "id": "I03",
+   "category": "off-by-one",
+   "title": "Bulk discount tier boundary",
+   "description": "10% tier starts above 100 units instead of at 100.",
+   "find": "if qty >= 100:",
+   "replace": "if qty > 100:"
+  },
+  {
+   "id": "I04",
+   "category": "transaction-limit",
+   "title": "Backorder cap exclusive",
+   "description": "Backorders of exactly 500 units are rejected.",
+   "find": "if back > BACKORDER_CAP:",
+   "replace": "if back >= BACKORDER_CAP:"
+  },
+  {
+   "id": "I05",
+   "category": "state-transition",
+   "title": "Reserved stock ignored in availability",
+   "description": "Available stock computed as on-hand without subtracting reservations.",
+   "find": "return req[\"onhand\"] - req[\"reserved\"] if req[\"onhand\"] > req[\"reserved\"] else D0",
+   "replace": "return req[\"onhand\"]"
+  },
+  {
+   "id": "I06",
+   "category": "missing-validation",
+   "title": "Adjustment below reserved stock allowed",
+   "description": "The reserved-stock floor check on adjustments was dropped.",
+   "find": "    if new < req[\"reserved\"]:\n        return _reject(req, \"R06\")\n",
+   "replace": ""
+  },
+  {
+   "id": "I07",
+   "category": "overflow-truncation",
+   "title": "Transfer overflow not rejected",
+   "description": "Destination capacity check removed; value wraps.",
+   "find": "    if dest > MAX_QTY:\n        return _reject(req, \"R05\")\n    return _ok(req, req[\"onhand\"] - qty, filled=qty, dest_onhand=dest)",
+   "replace": "    return _ok(req, req[\"onhand\"] - qty, filled=qty, dest_onhand=dest % (MAX_QTY + 1))"
+  },
+  {
+   "id": "I08",
+   "category": "sign-handling",
+   "title": "Negative order quantity accepted as stock return",
+   "description": "Orders with quantity <= 0 guard replaced with == 0 guard.",
+   "find": "def _order(req: dict) -> dict:\n    qty = req[\"qty\"]\n    if qty <= 0:",
+   "replace": "def _order(req: dict) -> dict:\n    qty = req[\"qty\"]\n    if qty == 0:"
+  },
+  {
+   "id": "I09",
+   "category": "transaction-limit",
+   "title": "Transfer allows full on-hand ignoring availability by one",
+   "description": "Transfer of available+1 units accepted.",
+   "find": "if qty > _available(req):",
+   "replace": "if qty > _available(req) + 1:"
+  },
+  {
+   "id": "I10",
+   "category": "interest-calculation",
+   "title": "Discount applied to wrong base",
+   "description": "Discount computed on ordered rather than filled quantity.",
+   "find": "total = (filled * req[\"price\"] * (100 - disc) / 100)",
+   "replace": "total = (qty * req[\"price\"] * (100 - disc) / 100)"
+  },
+  {
+   "id": "I11",
+   "category": "decimal-rounding",
+   "title": "Total truncated",
+   "description": "Order total truncated instead of rounded.",
+   "find": "rounding=ROUND_HALF_UP)\n    return _ok(req, req[\"onhand\"] - filled",
+   "replace": "rounding=ROUND_DOWN)\n    return _ok(req, req[\"onhand\"] - filled",
+   "extra_import": "from decimal import ROUND_DOWN"
+  },
+  {
+   "id": "I12",
+   "category": "missing-validation",
+   "title": "Non-numeric input not rejected",
+   "description": "R07 validation removed.",
+   "find": "if not all(isinstance(req[k], Decimal) for k in nums):",
+   "replace": "if False:"
+  }
+ ]
+}

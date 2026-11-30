@@ -1,0 +1,9 @@
+{
+  "id": "inventory",
+  "title": "Legacy Inventory Management",
+  "cobol": "inventory.cbl",
+  "invariants": "invariants.py",
+  "examples": "examples.json",
+  "modern_dir": "modern/inventory",
+  "description": "Stock adjustments, orders with volume discounts and backorders, warehouse transfers and reorder thresholds."
+}

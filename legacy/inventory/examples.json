@@ -1,0 +1,122 @@
+{
+ "note": "Hand-written, example-based unit tests of ordinary transactions; baseline test style for the evaluation harness. Expected values come from executing the COBOL reference.",
+ "cases": [
+  {
+   "op": "ADJ",
+   "onhand": "100",
+   "reserved": "10",
+   "qty": "50",
+   "reorder": "20",
+   "price": "0.00",
+   "dest": "0"
+  },
+  {
+   "op": "ADJ",
+   "onhand": "100",
+   "reserved": "10",
+   "qty": "-30",
+   "reorder": "20",
+   "price": "0.00",
+   "dest": "0"
+  },
+  {
+   "op": "ADJ",
+   "onhand": "100",
+   "reserved": "10",
+   "qty": "-95",
+   "reorder": "20",
+   "price": "0.00",
+   "dest": "0"
+  },
+  {
+   "op": "ORD",
+   "onhand": "100",
+   "reserved": "10",
+   "qty": "5",
+   "reorder": "20",
+   "price": "10.00",
+   "dest": "0"
+  },
+  {
+   "op": "ORD",
+   "onhand": "100",
+   "reserved": "10",
+   "qty": "25",
+   "reorder": "20",
+   "price": "12.50",
+   "dest": "0"
+  },
+  {
+   "op": "ORD",
+   "onhand": "100",
+   "reserved": "10",
+   "qty": "60",
+   "reorder": "20",
+   "price": "3.00",
+   "dest": "0"
+  },
+  {
+   "op": "ORD",
+   "onhand": "100",
+   "reserved": "10",
+   "qty": "120",
+   "reorder": "20",
+   "price": "1.00",
+   "dest": "0"
+  },
+  {
+   "op": "ORD",
+   "onhand": "10",
+   "reserved": "0",
+   "qty": "200",
+   "reorder": "5",
+   "price": "2.00",
+   "dest": "0"
+  },
+  {
+   "op": "ORD",
+   "onhand": "10",
+   "reserved": "0",
+   "qty": "0",
+   "reorder": "5",
+   "price": "2.00",
+   "dest": "0"
+  },
+  {
+   "op": "XFR",
+   "onhand": "100",
+   "reserved": "10",
+   "qty": "40",
+   "reorder": "20",
+   "price": "0.00",
+   "dest": "5"
+  },
+  {
+   "op": "XFR",
+   "onhand": "100",
+   "reserved": "10",
+   "qty": "95",
+   "reorder": "20",
+   "price": "0.00",
+   "dest": "5"
+  },
+  {
+   "op": "XFR",
+   "onhand": "50",
+   "reserved": "0",
+   "qty": "10",
+   "reorder": "20",
+   "price": "0.00",
+   "dest": "9999995"
+  },
+  {
+   "op": "ZZZ",
+   "onhand": "1",
+   "reserved": "0",
+   "qty": "1",
+   "reorder": "1",
+   "price": "1.00",
+   "dest": "0"
+  }
+ ]
+}

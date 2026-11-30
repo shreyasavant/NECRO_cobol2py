@@ -1,0 +1,19 @@
+{
+ "label": "SEEDED DEMONSTRATION SCENARIO",
+ "disclosure": "The initial implementation is the curated correct module with two defects injected by NECRO's defect catalog. These are NOT spontaneous model failures. Resurrection and Repair responses are recorded (replayed) so the demo needs no API key; every test, counterexample and validation result is executed live against the real COBOL binary.",
+ "injected_defects": [
+  "I01",
+  "I03"
+ ],
+ "resurrect": "seeded/initial.py",
+ "repairs": [
+  {
+   "file": "seeded/recorded_repair_1.py",
+   "root_cause": "The order total is quantized with ROUND_HALF_EVEN. COBOL COMPUTE ... ROUNDED is half-up, so a total of 30.625 must become 30.63. Fix: quantize with ROUND_HALF_UP."
+  },
+  {
+   "file": "seeded/recorded_repair_2.py",
+   "root_cause": "The 10% volume discount uses qty > 100 but the COBOL EVALUATE tests WS-QTY-ABS >= 100. Fix: use >= so exactly 100 units earns the 10% tier."
+  }
+ ]
+}
