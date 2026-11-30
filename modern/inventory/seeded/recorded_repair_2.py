@@ -67,6 +67,10 @@ def _order(req: dict) -> dict:
     else:
         disc = D0
     total = (filled * req["price"] * (100 - disc) / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    # COBOL WS-TOTAL is PIC 9(9)V99 and the COMPUTE has no ON SIZE ERROR clause: high-order digits are
+    # silently truncated. Preserved for behavioral fidelity (found by NECRO's relational tests; likely a latent
+    # legacy defect worth raising with the business, but changing it would be a behavior change).
+    total = total % Decimal("1000000000")
     return _ok(req, req["onhand"] - filled, filled=filled, backorder=back, disc_pct=disc, total=total)
 
 

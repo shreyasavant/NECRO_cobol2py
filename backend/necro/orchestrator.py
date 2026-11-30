@@ -40,7 +40,7 @@ class RunConfig:
     n_random: int = 1500
     n_boundary: int = 800
     n_sweep: int = 8000
-    n_relational: int = 1200
+    n_relational: int = 4000
     n_heldout_random: int = 3000
     sandbox: str | None = None
 

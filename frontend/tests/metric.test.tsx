@@ -31,3 +31,13 @@ describe('MetricCell', () => {
     expect(screen.getByText('0')).toBeInTheDocument()
   })
 })
+
+import { formatMetric as fm2 } from '../src/lib/format'
+import { describe as d2, it as i2, expect as e2 } from 'vitest'
+d2('rate detection', () => {
+  i2('does not treat counts whose names contain "rate" as percentages', () => {
+    e2(fm2('tests_generated_total', 0).text).toBe('0')
+    e2(fm2('mutation_detection_rate', 0.919).text).toBe('91.9%')
+    e2(fm2('business_invariant_coverage', 1).text).toBe('100.0%')
+  })
+})

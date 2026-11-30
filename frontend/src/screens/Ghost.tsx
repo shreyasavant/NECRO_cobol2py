@@ -57,7 +57,7 @@ export function Ghost() {
   }, [runId])
 
   useEffect(() => {
-    if (!runId || !which) { setView(null); return }
+    if (!runId || !which) { setView(null); setLoading(false); return }
     let alive = true
     setLoading(true); setErr(null); setSel(null)
     const n = which.replace('validation_', '')
@@ -111,6 +111,9 @@ export function Ghost() {
       </Panel>
       {err && <ErrorBox>{err}</ErrorBox>}
       {loading && <Loading label="Loading test cases" />}
+      {!loading && runId && artifacts.length === 0 && !err && (
+        <p className="text-ink-dim italic text-center py-6">This run has no validation artifacts (it ended before testing). Select another run.</p>
+      )}
       {view && !loading && (
         <>
           <Panel title={`${view.n_cases.toLocaleString('en-US')} cases · ${view.n_mismatches} mismatches · ${view.passed ? 'suite passed' : 'suite failed'}`} id="field"

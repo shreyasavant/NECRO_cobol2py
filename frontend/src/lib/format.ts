@@ -11,7 +11,7 @@ export function formatMetric(key: string, v: unknown): FormattedMetric {
   if (v === null || v === undefined) return { text: '—', missing: true, title: NOT_AVAILABLE }
   if (typeof v === 'boolean') return { text: v ? 'yes' : 'no', missing: false }
   if (typeof v === 'number') {
-    if (/rate|coverage/.test(key) && v >= 0 && v <= 1) return { text: `${(v * 100).toFixed(1)}%`, missing: false }
+    if (/(_rate|coverage)$/.test(key) && v >= 0 && v <= 1) return { text: `${(v * 100).toFixed(1)}%`, missing: false }
     if (/usd/.test(key)) return { text: `$${v}`, missing: false }
     if (/seconds/.test(key)) return { text: `${v} s`, missing: false }
     return { text: Number.isInteger(v) ? v.toLocaleString('en-US') : String(v), missing: false }

@@ -369,7 +369,7 @@ class SuiteSpec:
     n_random: int = 1500
     n_boundary: int = 800
     n_sweep: int = 8000
-    n_relational: int = 1200
+    n_relational: int = 4000
     n_metamorphic_base: int = 300
     regression: list[str] = field(default_factory=list)
     extra_lines: list[tuple[str, str]] = field(default_factory=list)  # (line, origin)

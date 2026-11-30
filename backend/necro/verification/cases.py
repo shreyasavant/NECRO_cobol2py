@@ -7,6 +7,7 @@ Hypothesis supplies the strategies; `@seed` makes every suite reproducible.
 from __future__ import annotations
 
 import random
+import threading
 from decimal import Decimal
 from typing import Any
 
@@ -14,6 +15,37 @@ from hypothesis import HealthCheck, Phase, given, seed as hyp_seed, settings
 from hypothesis import strategies as st
 
 from necro.analysis.cobol import Field, Layout, ProgramAnalysis, RawText
+
+# Hypothesis is not thread-safe: concurrent @given runs perturb each other's seeded generation.
+# All generation is serialized so a seed always yields the same suite (found by the evaluation harness).
+_HYPOTHESIS_LOCK = threading.Lock()
+
+
+def _isolated_constants():
+    """Hypothesis >= 6.131 biases generation with literals mined from every *loaded local module*
+    (hypothesis.internal.conjecture.providers._get_local_constants). That makes a seeded suite depend on
+    which modules happen to be imported. NECRO pins that pool to empty during generation so a seed
+    alone determines the suite. Internal API: if it moves, tests/test_properties.py::
+    test_suite_independent_of_import_context fails loudly."""
+    import contextlib
+
+    try:
+        from hypothesis.internal.conjecture import providers as _prov
+    except ImportError:  # pragma: no cover
+        return contextlib.nullcontext()
+    if not hasattr(_prov, "_get_local_constants"):
+        return contextlib.nullcontext()
+
+    @contextlib.contextmanager
+    def cm():
+        orig = _prov._get_local_constants
+        empty = _prov.Constants()
+        _prov._get_local_constants = lambda: empty
+        try:
+            yield
+        finally:
+            _prov._get_local_constants = orig
+    return cm()
 
 INVALID_NUMERIC = ["ABC", "   ", "1.5", "+-1", "99X"]
 
@@ -67,7 +99,7 @@ def field_strategy(f: Field, analysis: ProgramAnalysis, boundary_only: bool):
     lits = sorted({Decimal(x) for x in analysis.to_json()["numeric_literals"]})
     pool = numeric_pool(f, lits)
     bpool = st.sampled_from(pool)
-    ties = tie_values(f, analysis)
+    ties = tie_values(f, analysis) + half_grid(f)
     if ties:
         bpool = st.one_of(bpool, st.sampled_from(ties))
     if boundary_only:
@@ -106,7 +138,8 @@ def generate(analysis: ProgramAnalysis, seed: int, n: int, boundary_only: bool =
         if line not in seen and len(seen) < n:
             seen[line] = rec
 
-    collect()
+    with _HYPOTHESIS_LOCK, _isolated_constants():
+        collect()
     return list(seen.values())
 
 
@@ -123,6 +156,21 @@ def rounding_fractions(analysis: ProgramAnalysis) -> list[Decimal]:
                 if 0 < d < 1:
                     out.add(d)
     return sorted(out)
+
+
+def half_grid(f: Field) -> list[Decimal]:
+    """Generic rounding-sensitive values for scaled fields: small magnitudes ending in .05/.25/.45/.50/.75/.95.
+    Products and quotients of such values land exactly on half-unit ties far more often than random values,
+    which exposes ROUNDED-vs-truncation/half-even differences in multi-variable COMPUTE statements."""
+    if f.kind != "numeric" or f.scale < 2:
+        return []
+    out = []
+    for whole in (0, 1, 2, 3, 7, 12, 19, 99):
+        for frac in ("05", "25", "45", "50", "75", "95"):
+            v = Decimal(f"{whole}.{frac}")
+            if v <= f.max_value:
+                out.append(v.quantize(f.unit))
+    return out
 
 
 def tie_values(f: Field, analysis: ProgramAnalysis) -> list[Decimal]:
@@ -159,7 +207,7 @@ def sweep_cases(analysis: ProgramAnalysis, seed: int, limit: int, reps: int = 3)
     sel = [f for f in analysis.input.fields if f.kind == "alnum" and _valid_alnum(f, analysis)]
     nums = [f for f in analysis.input.fields if f.kind == "numeric"]
     pools = {f.name: numeric_pool(f, lits) for f in nums}
-    sweep_pools = {f.name: sorted(set(pools[f.name]) | set(tie_values(f, analysis))) for f in nums}
+    sweep_pools = {f.name: sorted(set(pools[f.name]) | set(tie_values(f, analysis)) | set(half_grid(f))) for f in nums}
     combos = list(itertools.product(*[_valid_alnum(f, analysis) for f in sel])) or [()]
     out: list[dict[str, Any]] = []
     for combo in combos[:64]:
@@ -187,7 +235,8 @@ def relational_cases(analysis: ProgramAnalysis, seed: int, limit: int) -> list[d
     rng = random.Random(seed)
     lits = sorted({Decimal(x) for x in analysis.to_json()["numeric_literals"]})
     sel = [f for f in analysis.input.fields if f.kind == "alnum" and _valid_alnum(f, analysis)]
-    nums = [f for f in analysis.input.fields if f.kind == "numeric" and f.scale > 0]
+    all_nums = [f for f in analysis.input.fields if f.kind == "numeric"]
+    nums = [f for f in all_nums if f.scale > 0] if sum(f.scale > 0 for f in all_nums) >= 2 else all_nums
     if len(nums) < 2:
         return []
     shifts = {Decimal(0)} | {s * l for l in lits if 0 < l <= 100 and l == l.quantize(nums[0].unit) for s in (1, -1)}
@@ -214,6 +263,14 @@ def relational_cases(analysis: ProgramAnalysis, seed: int, limit: int) -> list[d
             if g.name not in r:
                 r[g.name] = rng.choice(pools[g.name]) if g.kind == "numeric" else ""
         r[a.name], r[b.name] = av, bv
+        # every third case: a three-field relation a == b + c + t (e.g. on-hand == reserved + quantity)
+        others = [g for g in all_nums if g.name not in (a.name, b.name) and g.scale == a.scale == b.scale]
+        if others and attempts % 3 == 0:
+            cf = rng.choice(others)
+            cv = rng.choice(pools[cf.name])
+            av3 = bv + cv + t + d
+            if (-a.max_value if a.signed else Decimal(0)) <= av3 <= a.max_value and (cv >= 0 or cf.signed):
+                r[cf.name], r[a.name] = cv, av3
         out.append(r)
     rng.shuffle(out)
     return out[:limit]

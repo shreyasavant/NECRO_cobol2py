@@ -1,0 +1,26 @@
+# One-command startup: `docker compose up --build`  -> http://localhost:8000
+# NOTE: the API container needs the Docker socket to launch hardened sandbox containers
+# (docker-in-docker pattern). Mounting the socket grants the API root-equivalent control of the host's Docker;
+# for untrusted multi-tenant use, run the sandbox on a separate host. See docs/threat-model.md.
+services:
+  sandbox-image:
+    build: ./sandbox
+    image: necro-sandbox:latest
+    entrypoint: ["true"]
+  necro:
+    build: .
+    depends_on: [sandbox-image]
+    ports: ["8000:8000"]
+    environment:
+      NECRO_SANDBOX: ${NECRO_SANDBOX:-auto}
+      NECRO_LLM_PROVIDER: ${NECRO_LLM_PROVIDER:-}
+      NECRO_LLM_MODEL: ${NECRO_LLM_MODEL:-}
+      NECRO_LLM_API_KEY: ${NECRO_LLM_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      NECRO_DATA_DIR: /data
+      NECRO_ROOT: /app
+    volumes:
+      - necro-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+volumes:
+  necro-data:

@@ -335,5 +335,7 @@ if DIST.exists():
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str) -> FileResponse:
+        if path.startswith("api/") or path == "api":
+            raise HTTPException(404, "no such API route")
         f = DIST / path
         return FileResponse(f if path and f.is_file() and DIST in f.resolve().parents else DIST / "index.html")

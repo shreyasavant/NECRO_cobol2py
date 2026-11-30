@@ -5,8 +5,8 @@
    "category": "decimal-rounding",
    "title": "Banker's rounding on order total",
    "description": "Order total quantized half-even instead of half-up.",
-   "find": "rounding=ROUND_HALF_UP)\n    return _ok(req, req[\"onhand\"] - filled",
-   "replace": "rounding=ROUND_HALF_EVEN)\n    return _ok(req, req[\"onhand\"] - filled",
+   "find": ".quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n    # COBOL WS-TOTAL",
+   "replace": ".quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_EVEN)\n    # COBOL WS-TOTAL",
    "extra_import": "from decimal import ROUND_HALF_EVEN"
   },
   {
@@ -86,8 +86,8 @@
    "category": "decimal-rounding",
    "title": "Total truncated",
    "description": "Order total truncated instead of rounded.",
-   "find": "rounding=ROUND_HALF_UP)\n    return _ok(req, req[\"onhand\"] - filled",
-   "replace": "rounding=ROUND_DOWN)\n    return _ok(req, req[\"onhand\"] - filled",
+   "find": ".quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n    # COBOL WS-TOTAL",
+   "replace": ".quantize(Decimal(\"0.01\"), rounding=ROUND_DOWN)\n    # COBOL WS-TOTAL",
    "extra_import": "from decimal import ROUND_DOWN"
   },
   {
@@ -97,6 +97,14 @@
    "description": "R07 validation removed.",
    "find": "if not all(isinstance(req[k], Decimal) for k in nums):",
    "replace": "if False:"
+  },
+  {
+   "id": "I13",
+   "category": "overflow-truncation",
+   "title": "Order total not truncated to PIC 9(9)V99",
+   "description": "Python's arbitrary-precision Decimal keeps the high-order digit that COBOL silently drops (COMPUTE without ON SIZE ERROR). This exact defect was present in NECRO's own first hand-written inventory translation and was found by relational tests.",
+   "find": "    total = total % Decimal(\"1000000000\")\n",
+   "replace": ""
   }
  ]
 }

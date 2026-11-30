@@ -126,7 +126,7 @@ class LocalSandbox:
         profile = (
             "(version 1)(allow default)(deny network*)"
             f'(deny file-write* (require-not (require-any (subpath "{os.path.realpath(tmp)}")'
-            '(subpath "/dev") (subpath "/private/var/folders"))))'
+            '(subpath "/dev"))))'
         )
         return ["sandbox-exec", "-p", profile, *argv]
 
