@@ -10,5 +10,5 @@
 - [x] 8. Report consumes `benchmarks/results/mutation_<id>.json` when present
 - [ ] 9. Produce mutation benchmark artifacts (`make bench`; `benchmarks/results/` was empty at authoring)
 - [ ] 10. Z3 / symbolic checking of equivalence (not implemented)
-- [ ] 11. Differential run on the Docker sandbox (not run)
+- [x] 11. Differential run on the Docker sandbox (`make demo` and full pytest ran with `sandbox: docker`)
 - [ ] 12. Write tests for P1-P12 and reconcile names

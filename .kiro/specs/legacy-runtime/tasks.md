@@ -2,7 +2,7 @@
 
 - [x] 1. Local sandbox compile and run (`LocalSandbox`)
 - [x] 2. Docker sandbox compile and run (`DockerSandbox`, code written)
-- [ ] 2.1 Execute the Docker path end to end (Docker daemon was not running during development; no Docker-based verification run exists)
+- [x] 2.1 Execute the Docker path end to end (COBOL compiled with Debian `gnucobol3` in the container; outputs match the local binary on the reference suite)
 - [x] 3. Content-addressed build cache
 - [x] 4. `Executor.run_legacy` with chunking, cache, failure detection
 - [x] 5. `ExecRecord` capture for every compile and run

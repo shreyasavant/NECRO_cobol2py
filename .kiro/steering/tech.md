@@ -16,7 +16,7 @@ One self-contained Python module per program exposing `process(req: dict) -> dic
 React 18, TypeScript, Vite, Tailwind 3, `@xyflow/react`, `framer-motion`; tests with vitest and Playwright (`frontend/e2e`). Production build is served by the API from `frontend/dist`.
 
 ## Sandbox
-`sandbox/Dockerfile` (debian bookworm-slim, `gnucobol3`, `python3`, uid 10001). `NECRO_SANDBOX=docker|local|auto`. Docker was not running when this was developed, so the Docker path is implemented but not verified by an executed run.
+`sandbox/Dockerfile` (debian bookworm-slim, `gnucobol3`, `python3`, uid 10001). `NECRO_SANDBOX=docker|local|auto`. The Docker path is exercised: `tests/test_sandbox.py::test_docker_isolation_enforced` (uid 10001, network and writes blocked; skipped when the image is absent), the full test suite and `make demo` ran with `sandbox: docker`. `docker compose up` itself has not been run.
 
 ## Make targets (authored in `Makefile`, outside `.kiro/`)
 `verify-reference`, `diff-test`, `check-specs`, `check-contract`, `report`, `check-frontend`, `check-backend`, `test`, `bench`, `demo`, `up`. Hooks and the `necro` agent call these; do not duplicate their logic in hooks.

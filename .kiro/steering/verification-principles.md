@@ -12,6 +12,6 @@ inclusion: always
 7. **Held-out suite.** After the dev suite passes, a fresh seed (`heldout_seed`, default 777001) and an empty regression set run once. Failures are not shown to the Repair agent. Only then is the outcome `VALIDATED`.
 8. **Determinism is measured, not assumed.** Modern module runs twice and legacy is re-run uncached on a sample; both flags are recorded in the report.
 9. **Counterexamples are minimized** (greedy field-wise shrink, max 60 rounds, only same-signature failures) and clustered by signature so repair sees root causes, not noise.
-10. **Honest limits.** Passing finite tests is not a proof. Report `limitations` (`LIMITATIONS` in `reports/builder.py`) must always be included. Docker verification, Z3 symbolic checking and live-LLM runs are not done; never imply otherwise.
+10. **Honest limits.** Passing finite tests is not a proof. Report `limitations` (`LIMITATIONS` in `reports/builder.py`) must always be included. Z3 symbolic checking and live-LLM runs are not done, and `docker compose` was never run end to end; never imply otherwise.
 
 When correctness and a new feature compete, choose correctness (see `engineering-philosophy.md`).
