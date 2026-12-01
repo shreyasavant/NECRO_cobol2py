@@ -1,0 +1,72 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: GnuCOBOL
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gnucobol3
+      - name: Install (hash-pinned)
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install --require-hashes -r backend/requirements.lock
+          backend/.venv/bin/pip install --no-deps -e backend
+          backend/.venv/bin/pip install pytest==8.3.4 pytest-timeout==2.3.1
+      - name: Reference immutability
+        run: python3 scripts/verify_reference.py
+      - name: Spec consistency
+        run: python3 scripts/check_specs.py
+      - name: Tests (fast set; local sandbox)
+        env: { NECRO_SANDBOX: local }
+        run: backend/.venv/bin/python -m pytest tests -q -m "not slow" -p no:cacheprovider
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.12.0", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+        working-directory: frontend
+      - run: npx tsc --noEmit && npm test --silent && npm run build
+        working-directory: frontend
+
+  container:
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build -t necro-public:ci .
+      - name: Start container
+        run: |
+          docker run -d --name necro -p 8000:8000 -e PORT=8000 --read-only --tmpfs /tmp:rw,size=64m \
+            --cap-drop ALL --security-opt no-new-privileges --memory 512m --cpus 1 necro-public:ci
+          for i in $(seq 1 60); do curl -fsS localhost:8000/readyz && break; sleep 1; done
+          curl -fsS localhost:8000/readyz
+      - name: API smoke test (full guided flow against the container)
+        run: python3 scripts/smoke_public.py http://localhost:8000
+      - uses: actions/setup-node@v4
+        with: { node-version: "22.12.0", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Browser smoke test
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          NECRO_E2E_URL=http://localhost:8000 npx playwright test e2e/public.spec.ts
+      - name: Container logs
+        if: always()
+        run: docker logs necro | tail -100

@@ -8,7 +8,7 @@ Auditor exception -> `auditor` error event, no report (404 on report endpoints).
 
 ## Correctness Properties (planned tests)
 - **P1** For each persisted run, `metrics.tests_generated_total` equals the sum of iteration `n_cases` plus held-out `n_cases`. Test: `tests/test_report.py::test_total_tests_is_sum_of_artifacts`
-- **P2** A report for a run with only replayed LLM calls has `tokens_input`, `tokens_output`, `estimated_cost_usd` all `null`. Test: `tests/test_report.py::test_replayed_calls_report_no_tokens`
+- **P2** A report for a run with only replayed LLM calls has `tokens_input`, `tokens_output`, `kiro_credits` all `null`. Test: `tests/test_report.py::test_replayed_calls_report_no_tokens`
 - **P3** Without `mutation_<id>.json`, `mutation_detection_rate` is `null`. Test: `tests/test_report.py::test_missing_mutation_artifact_is_null`
 - **P4** `status.label` is in the fixed table and equals "Behaviorally validated on executed tests" iff outcome is `VALIDATED`. Test: `tests/test_report.py::test_status_labels_fixed`
 - **P5** Report JSON and Markdown always contain every entry of `LIMITATIONS`. Test: `tests/test_report.py::test_limitations_always_present`

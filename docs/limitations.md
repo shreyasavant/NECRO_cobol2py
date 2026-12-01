@@ -10,7 +10,7 @@
 
 ## Not implemented
 - Symbolic equivalence checking with Z3 (P2 stretch).
-- A live-LLM end-to-end run: provider code for OpenAI-compatible and Anthropic endpoints exists but has not been exercised with a real key. The benchmark's `repair_rate` uses recorded patches and says so.
+- Live AI is Kiro CLI only. Three live runs are recorded (`benchmarks/results/kiro_live_runs.json`); that is a small sample, not a benchmark. The evaluation's `repair_rate` still uses recorded patches and says so. The hosted public demo does not offer live AI.
 - Kiro Crew orchestration (documented in `docs/kiro-capabilities.md`; no integration claimed).
 - Cross-record state (account histories), tables, REDEFINES, COMP fields, file I/O.
 - Authentication, multi-tenancy.

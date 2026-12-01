@@ -1,0 +1,27 @@
+# Render Blueprint for the NECRO public demo (one Docker web service, free plan).
+# Render supplies PORT and terminates HTTPS. No secrets are needed for public mode.
+services:
+  - type: web
+    name: necro
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: false          # deploy only commits that passed CI (trigger manually or via deploy hook)
+    envVars:
+      - key: PUBLIC_DEMO
+        value: "true"
+      - key: LIVE_KIRO_ENABLED
+        value: "false"
+      - key: MAX_CONCURRENT_JOBS
+        value: "1"             # free plan: 0.1 CPU / 512 MB
+      - key: MAX_TEST_CASES
+        value: "4000"
+      - key: JOB_TIMEOUT_S
+        value: "120"
+      - key: RUN_TTL_S
+        value: "3600"
+      - key: NECRO_SANDBOX_MEM_MB
+        value: "256"

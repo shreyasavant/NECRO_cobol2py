@@ -37,6 +37,7 @@ body {
     @apply inline-flex items-center gap-2 px-3 py-1.5 border border-amber/60 text-amber bg-transparent rounded-sm
            text-[12px] uppercase tracking-wider transition-colors hover:bg-amber/10 disabled:opacity-40 disabled:cursor-not-allowed;
   }
+  .btn-amber { @apply border-amber/70 text-amber hover:bg-amber/10 disabled:opacity-40 disabled:cursor-not-allowed; }
   .btn-phos { @apply border-phos-dim/60 text-phos-dim hover:bg-phos/10; }
   .btn-quiet { @apply border-line text-ink-dim hover:text-ink hover:bg-white/5; }
   .input {

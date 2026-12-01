@@ -14,5 +14,5 @@ Container escape or kernel-level issues are out of scope; the local fallback off
 - **P5** Upload with bad id, over 64 KiB, NUL byte, or contract violation is rejected without creating `data/uploads/<id>`. Test: `tests/test_api.py::test_upload_validation`
 - **P6** Run ids not matching `RUN_ID_RE` return 400 for every `/api/runs/{rid}...` route; path traversal in `implementation` returns 404. Test: `tests/test_api.py::test_run_id_and_impl_selector_validation`
 - **P7** `DockerSandbox._base` contains all required flags. Test: `tests/test_sandbox.py::test_docker_command_flags`
-- **P8** No report, event or artifact for an LLM-mode run contains the value of `NECRO_LLM_API_KEY` (fake key injected). Test: `tests/test_orchestrator.py::test_secrets_not_persisted`
+- **P8** No report, event or artifact for an LLM-mode run contains the value of `KIRO_API_KEY` (fake key injected). Test: `tests/test_orchestrator.py::test_secrets_not_persisted`
 - **P9** `.kiro/agents/necro.json` has a deny rule for `fs_write` on `legacy/**`. Test: `tests/test_properties.py::test_kiro_agent_denies_legacy_writes`

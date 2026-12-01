@@ -10,7 +10,8 @@ backend/necro/
   analysis/cobol.py       deterministic COBOL parsing: Layout, Field, rules, ProgramAnalysis
   sandbox/{runner,pyrunner}.py   Docker/Local sandboxes; in-sandbox loader for modern modules
   verification/{cases,engine}.py test generation, Executor, compare, invariants, metamorphic, shrink, cluster, validate
-  agents/{llm,roles}.py   providers (Replay, OpenAI-compatible, Anthropic); the five agent roles
+  agents/{llm,roles}.py   providers (Replay, Kiro CLI headless); the five agent roles
+  public.py               public demo mode: allow-listed versions, bounded in-memory runs, reviewed repairs
   orchestrator.py         bounded state machine
   reports/builder.py      Auditor: build_report, to_markdown
   api/app.py              FastAPI app

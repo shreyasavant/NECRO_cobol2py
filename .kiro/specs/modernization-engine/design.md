@@ -17,4 +17,4 @@ Seeded material is produced by `scripts/build_seeded.py` from `correct.py` + `de
 - **P4** The curated `correct.py` of each bundled program has zero mismatches against the COBOL oracle on a seeded suite. Test: `tests/test_differential.py::test_reference_module_matches_cobol`
 - **P5** `ReplayProvider` returns responses in order, flags `replayed`, and raises `LLMError` when exhausted. Test: `tests/test_orchestrator.py::test_replay_provider_contract`
 - **P6** Module source contains no `float(` or float literals used for money in `correct.py`. Test: `tests/test_properties.py::test_reference_modules_use_decimal_only`
-- **P7** With no `NECRO_LLM_*` variables, `provider_from_env` raises `LLMError`. Test: `tests/test_orchestrator.py::test_no_live_provider_without_env`
+- **P7** With `LIVE_KIRO_ENABLED` unset or false, `provider_from_env` raises `LLMError`. Test: `tests/test_orchestrator.py::test_no_live_provider_without_env`

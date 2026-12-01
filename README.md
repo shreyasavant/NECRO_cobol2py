@@ -57,11 +57,11 @@ make demo             # seeded scenario end to end in the terminal (no API key)
 make up               # build UI and serve everything on http://127.0.0.1:8000
 ```
 
-One-command container start: `docker compose up --build` (mounts the Docker socket so the API can start sandbox containers; read `docs/threat-model.md` first).
+Public demo container: `docker compose up --build` runs the exact production image (read-only filesystem, no capabilities, 512 MB). Deployment to Render: [`docs/deployment.md`](docs/deployment.md).
 
 Other targets: `make test` (backend pytest + frontend vitest), `make bench` (mutation + 4-configuration evaluation, about 45 min), `make diff-test`, `make verify-reference`, `make check-specs`.
 
-For a live LLM, set `NECRO_LLM_PROVIDER=openai|anthropic` and the key (see `.env.example`), then choose mode `llm`. The provider code exists but has not been exercised with a real key.
+**Live AI is Kiro CLI only** (no OpenAI/Anthropic dependency). With a `kiro-cli login`, `LIVE_KIRO_ENABLED=true scripts/kiro_live_run.py banking 3 kiro` has Kiro translate the COBOL from source, and `... kiro-repair` has Kiro repair the seeded defective candidate. Kiro runs headless (`--v3 --no-interactive --output-format stream-json`) with **zero tools trusted** in an empty temporary directory, so it only sees the evidence NECRO sends; its code is screened and then executed only in the sandbox. Three recorded live runs are in `benchmarks/results/kiro_live_runs.json`: Kiro translated banking and inventory with 0 mismatches on the first attempt, and repaired both injected banking defects in one call (7 mismatches → 0, held-out 0, 0.25 credits).
 
 ## The interface
 

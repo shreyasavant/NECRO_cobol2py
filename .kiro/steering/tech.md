@@ -22,4 +22,4 @@ React 18, TypeScript, Vite, Tailwind 3, `@xyflow/react`, `framer-motion`; tests 
 `verify-reference`, `diff-test`, `check-specs`, `check-contract`, `report`, `check-frontend`, `check-backend`, `test`, `bench`, `demo`, `up`. Hooks and the `necro` agent call these; do not duplicate their logic in hooks.
 
 ## Environment variables
-`NECRO_SANDBOX`, `NECRO_DATA_DIR`, `NECRO_ROOT`, `NECRO_SANDBOX_IMAGE`, `NECRO_LLM_PROVIDER` (`openai`|`anthropic`), `NECRO_LLM_MODEL`, `NECRO_LLM_API_KEY`, `NECRO_LLM_BASE_URL`, `ANTHROPIC_API_KEY`, `NECRO_PRICE_IN_PER_MTOK`, `NECRO_PRICE_OUT_PER_MTOK`.
+`NECRO_SANDBOX`, `NECRO_DATA_DIR`, `NECRO_ROOT`, `NECRO_SANDBOX_IMAGE`, `LIVE_KIRO_ENABLED`, `KIRO_API_KEY`, `NECRO_KIRO_MODEL`, `NECRO_KIRO_TIMEOUT_S`, `NECRO_KIRO_BIN`, `PUBLIC_DEMO`, `MAX_CONCURRENT_JOBS`, `MAX_TEST_CASES`, `JOB_TIMEOUT_S`, `RUN_TTL_S`, `NECRO_BUILD_DIR`, `NECRO_SANDBOX_MEM_MB`.

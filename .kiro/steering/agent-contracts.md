@@ -8,7 +8,7 @@ Source of truth: `backend/necro/agents/roles.py` and `backend/necro/orchestrator
 | Agent | Input | Output | LLM |
 |---|---|---|---|
 | Archaeologist | `Program` (legacy source analysis) | behavioral spec dict (io_contract, operations, reject_codes, paragraphs, rules, boundary_literals, rounded_fraction_literals, working_storage, invariants, metamorphic_relations, numeric_semantics, limitations) | no |
-| Resurrection | spec + COBOL source + I/O contract text | `(code, LLMResponse, assumptions)`; code is one fenced Python block, screened | yes (replay, OpenAI-compatible or Anthropic) |
+| Resurrection | spec + COBOL source + I/O contract text | `(code, LLMResponse, assumptions)`; code is one fenced Python block, screened | yes (replay or Kiro CLI) |
 | AdversarialTesting | legacy `Executor`, implementation **path**, `SuiteSpec`, progress callback | validation dict (per-case status, mismatches, clusters, minimized counterexamples, invariants, metamorphic, determinism, `passed`) | no |
 | Repair | up to 6 counterexamples, violated invariants, prior attempts, COBOL source (first 12,000 chars), current modern source | `{root_cause, code, diff, response}`; code screened | yes |
 | Auditor | persisted run info, spec, validation artifacts | report `necro.report/1` | no |

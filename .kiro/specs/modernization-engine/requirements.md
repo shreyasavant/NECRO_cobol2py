@@ -9,9 +9,9 @@ Planned tests: `tests/test_properties.py`, `tests/test_differential.py`, `tests/
 1.2 WHEN a numeric COBOL field holds non-numeric bytes, THE request value SHALL be a plain `str`.
 
 ### R2 Provider independence
-2.1 THE SYSTEM SHALL support `ReplayProvider`, `OpenAICompatProvider` and `AnthropicProvider` behind the `LLMProvider` protocol.
+2.1 THE SYSTEM SHALL support `ReplayProvider` and `KiroProvider` (Kiro CLI headless) behind the `LLMProvider` protocol, and no other model provider.
 2.2 WHEN `mode=seeded` or `mode=reference`, THE SYSTEM SHALL use `ReplayProvider` and label responses `replayed=True` with no token counts.
-2.3 IF `mode=llm` and no provider is configured, THEN THE SYSTEM SHALL raise `LLMError` stating which variables to set.
+2.3 IF `mode=kiro` and `LIVE_KIRO_ENABLED` is not true or `kiro-cli` is missing, THEN THE SYSTEM SHALL raise `LLMError` stating why.
 2.4 THE SYSTEM SHALL read API keys only from environment variables.
 
 ### R3 Static screening

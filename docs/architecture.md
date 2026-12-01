@@ -17,7 +17,7 @@ modern code (LLM / replay) --sandbox--> outputs ============/        ^   |
 | `verification/cases.py` | Hypothesis strategies seeded per suite; boundary pools, rounding-tie values, selector-combination sweeps, relational targeting |
 | `verification/engine.py` | Differential execution, byte-exact comparison, invariants, metamorphic relations, shrinking, clustering, determinism checks |
 | `verification/mutation.py` | AST and catalog mutants to measure suite strength |
-| `agents/roles.py`, `agents/llm.py` | Agent contracts; Replay / OpenAI-compatible / Anthropic providers |
+| `agents/roles.py`, `agents/llm.py` | Agent contracts; Replay and Kiro CLI (headless) providers |
 | `orchestrator.py` | Bounded state machine with budgets, stagnation guard, reference-immutability checks |
 | `reports/builder.py` | Auditor: report from artifacts only |
 | `api/app.py`, `store.py` | REST + SSE, SQLite persistence |

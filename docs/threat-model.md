@@ -19,10 +19,24 @@ The developer's machine and credentials, the integrity of the COBOL oracle, and 
 | Weakened validation to force a pass | Pass criteria are code, not LLM output; the repair agent receives no tool to edit tests; held-out suite hidden from repair | `engine.validate`, `orchestrator.py` |
 | Oversized or malicious upload | 64 KiB cap, contract check, sandboxed compile; failed compile deletes the upload | `programs.register_upload`, `api/app.py::upload` |
 
+## Public demo mode (PUBLIC_DEMO=true)
+| Threat | Control |
+|---|---|
+| Arbitrary code execution by visitors | No upload, prompt or code endpoints exist; only files returned by `versions()` (repository paths) execute |
+| Path/selector injection | Program and version are looked up in allow-lists; unknown values are 404; strict pydantic models reject extra fields |
+| Malformed or oversized input | Field-by-field validation against the COBOL PIC (printable ASCII, length); 16 KiB body cap |
+| Resource exhaustion | Global job cap, one active run per visitor, per-minute rate limits per bucket, wall-clock deadline in every sandbox call, bounded case count, bounded legacy-output cache, TTL eviction |
+| Reading other visitors' runs | No listing; runs addressed by 192-bit random ids; reports omit the full id |
+| Secret exposure | The public image needs no secrets; `LIVE_KIRO_ENABLED=false`; tests assert a planted `KIRO_API_KEY` never appears in public responses |
+| Misleading results | Timeouts and errors are explicit statuses with no metrics; reviewed patches labeled "not live AI"; report states its tested scope |
+
+## Live Kiro mode (developer machine or private worker only)
+Kiro CLI runs headless with `--trust-tools=` (no tools), in a fresh empty directory (no workspace hooks, agents or MCP servers), with a minimal environment (PATH, HOME, KIRO_API_KEY). Its output is untrusted text: code is screened (`screen_python`) and executed only in the sandbox; the COBOL oracle decides acceptance. `LIVE_KIRO_ENABLED=false` is the emergency switch.
+
 ## Known limitations
 - The Docker backend shares the host kernel. For hostile multi-tenant use, add gVisor/Firecracker and run sandboxes on a separate host.
-- `docker-compose.yml` mounts the Docker socket into the API container so it can start sandbox containers. That grants the API container control of the host Docker daemon. Do not expose the API to untrusted networks.
-- The API has no authentication; it is a local development and demonstration tool.
+- The hosted public service uses process limits (rlimits, timeouts, process-group kill), not container or network isolation, because Render offers no nested Docker. This is acceptable only because public mode executes nothing but reviewed repository code.
+- The local laboratory mode has no authentication and exposes uploads and run history; never deploy it publicly (`PUBLIC_DEMO` must be `true` on any shared host).
 - The local fallback cannot enforce address-space limits on macOS and its seatbelt profile is a deprecated Apple interface.
 - The COBOL binary inside the sandbox is compiled by `cobc` from untrusted source; compilation runs under rlimits locally and in the container with no network under Docker.
 - Static screening is bypassable by a determined attacker; do not rely on it.
