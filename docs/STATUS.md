@@ -7,8 +7,9 @@
 | Kiro CLI as the only live AI provider | done | `backend/necro/agents/llm.py`; `tests/test_kiro_provider.py` (5 tests) |
 | Live Kiro runs | 3 recorded, all VALIDATED | `benchmarks/results/kiro_live_runs.json` |
 | Production Dockerfile, compose, render.yaml, CI | written | `Dockerfile`, `docker-compose.yml`, `render.yaml`, `.github/workflows/ci.yml` |
-| Container built and tested locally | **blocked** | host disk full (339 MB free); Docker Desktop returns I/O errors |
-| CI run on GitHub | pending first push of this slice | |
+| Production container built and smoke-tested | done in CI (GitHub, Linux) | run 46578734559: read-only, no caps, 512 MB; API smoke PASS (19,980 cases, 31.7 s); Playwright public spec 1 passed (33.3 s) |
+| Container build on the dev Mac | blocked | host disk full (339 MB free); Docker Desktop I/O errors |
+| CI on GitHub | green | backend 106 passed, 2 skipped (Docker-only tests); frontend tsc + 25 vitest + build |
 | Render deployment, public URL | **not deployed** | needs the Render service created by the owner |
 | Browser E2E of public flow | passes against local public server | `frontend/e2e/public.spec.ts` (17.9 s) |
 | API smoke test | passes against local public server | `scripts/smoke_public.py` (20.7 s, 19,980 executed cases) |
