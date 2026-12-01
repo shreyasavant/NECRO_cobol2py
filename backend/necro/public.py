@@ -560,12 +560,31 @@ router = APIRouter()
 READY: dict[str, Any] = {"ready": False, "detail": "starting"}
 
 
+def public_suites(p: Program, seed: int = DEFAULT_SEED) -> list[SuiteSpec]:
+    """Every suite the guided demo can request for `seed`: development, one per possible repair, held-out."""
+    n = len((p.seeded() or {}).get("injected_defects", []))
+    return [_suite(seed)] + [_suite(seed + k * 7919) for k in range(1, n + 1)] + [_suite(SET.heldout_seed + seed)]
+
+
+def prepare_suites() -> int:
+    """Generate (or load) the guided-demo suites. Run at image build time with NECRO_SUITE_CACHE writable."""
+    from necro.verification.engine import generated_cases
+    n = 0
+    for p in public_programs():
+        ex = Executor(p)
+        for spec in public_suites(p):
+            generated_cases(ex, spec)
+            n += 1
+    return n
+
+
 def warmup() -> None:
-    """Compile every public program once so /readyz reflects a usable service."""
+    """Compile every public program and load the precomputed demo suites so /readyz reflects a usable service."""
     try:
         sb = get_sandbox()
         for p in public_programs():
             Executor(p).compiled  # noqa: B018
+        READY["suites"] = prepare_suites()
         READY.update(ready=True, detail="ok", sandbox=sb.name, programs=[p.id for p in public_programs()])
     except Exception as e:  # noqa: BLE001
         READY.update(ready=False, detail=f"{type(e).__name__}: {e}")

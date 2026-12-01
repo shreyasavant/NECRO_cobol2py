@@ -11,7 +11,7 @@ RUN npm run build
 
 FROM python:3.12.8-slim-bookworm AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    NECRO_ROOT=/app NECRO_DATA_DIR=/tmp/necro NECRO_BUILD_DIR=/opt/necro/build \
+    NECRO_ROOT=/app NECRO_DATA_DIR=/tmp/necro NECRO_BUILD_DIR=/opt/necro/build NECRO_SUITE_CACHE=/opt/necro/suites \
     NECRO_SANDBOX=local NECRO_SANDBOX_MEM_MB=384 \
     PUBLIC_DEMO=true LIVE_KIRO_ENABLED=false MAX_CONCURRENT_JOBS=2 MAX_TEST_CASES=4000 JOB_TIMEOUT_S=60 RUN_TTL_S=3600
 RUN apt-get update \
@@ -26,9 +26,11 @@ COPY legacy/ legacy/
 COPY modern/ modern/
 COPY benchmarks/results/ benchmarks/results/
 COPY --from=web /web/dist frontend/dist
-# Precompile the bundled COBOL references at build time; binaries and sources are root-owned and read-only at runtime.
+# Precompile the bundled COBOL references and pre-generate the guided-demo test suites (deterministic per seed, keyed by
+# COBOL hash + parameters + Hypothesis version) at build time. Everything under /app and /opt/necro is read-only at runtime.
 RUN python -c "from necro.programs import list_programs; from necro.sandbox.runner import LocalSandbox; \
 [print(p.id, LocalSandbox().compile_cobol(p.cobol_path).binary) for p in list_programs()]" \
+ && python -c "from necro.public import prepare_suites; print('precomputed suites:', prepare_suites())" \
  && chmod -R a-w,a+rX /app /opt/necro
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin necro
 USER 10001

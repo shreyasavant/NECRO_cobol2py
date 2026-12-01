@@ -25,7 +25,7 @@ The public demo is one Docker web service: React build + FastAPI + GnuCOBOL. It 
    | `LIVE_KIRO_ENABLED` | `false` |
    | `MAX_CONCURRENT_JOBS` | `1` |
    | `MAX_TEST_CASES` | `4000` |
-   | `JOB_TIMEOUT_S` | `120` |
+   | `JOB_TIMEOUT_S` | `180` |
    | `NECRO_SANDBOX_MEM_MB` | `256` |
 7. **Advanced → Health Check Path**: `/healthz`. **Auto-Deploy**: `No` (deploy commits that passed CI).
 8. **Create Web Service**. The first build takes several minutes.

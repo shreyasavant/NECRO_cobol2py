@@ -405,21 +405,62 @@ class SuiteSpec:
     do_metamorphic: bool = True
 
 
+_SUITE_MEMO: dict[str, tuple[list[str], list[str]]] = {}
+_SUITE_MEMO_MAX = 64
+
+
+def suite_key(ex: Executor, spec: SuiteSpec) -> str:
+    """Content key of the generated part of a suite: COBOL source hash, every generation parameter and the
+    Hypothesis version. Same key => byte-identical generated cases (generation is deterministic per seed)."""
+    import hypothesis
+    raw = json.dumps([ex.program.source_sha256, spec.seed, spec.n_boundary, spec.n_sweep, spec.n_relational,
+                      spec.n_random, hypothesis.__version__, 2])
+    return hashlib.sha256(raw.encode()).hexdigest()[:32]
+
+
+def _suite_cache_dir() -> Path | None:
+    import os
+    d = os.environ.get("NECRO_SUITE_CACHE")
+    return Path(d) if d else None
+
+
+def generated_cases(ex: Executor, spec: SuiteSpec) -> tuple[list[str], list[str]]:
+    key = suite_key(ex, spec)
+    if key in _SUITE_MEMO:
+        return _SUITE_MEMO[key]
+    d = _suite_cache_dir()
+    f = d / f"{key}.json" if d else None
+    if f is not None and f.exists():
+        j = json.loads(f.read_text())
+        res = (j["lines"], j["origins"])
+    else:
+        a = ex.analysis
+        lines: list[str] = []
+        origins: list[str] = []
+        for recs, origin in ((generate(a, spec.seed, spec.n_boundary, boundary_only=True), "boundary"),
+                             (sweep_cases(a, spec.seed, spec.n_sweep), "sweep"),
+                             (relational_cases(a, spec.seed, spec.n_relational), "relational"),
+                             (generate(a, spec.seed + 1_000_003, spec.n_random), "random")):
+            for r in recs:
+                lines.append(a.input.encode(r))
+                origins.append(origin)
+        res = (lines, origins)
+        if f is not None:
+            try:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(json.dumps({"lines": lines, "origins": origins}))
+            except OSError:
+                pass  # read-only cache in production; memo still applies
+    if len(_SUITE_MEMO) >= _SUITE_MEMO_MAX:
+        _SUITE_MEMO.pop(next(iter(_SUITE_MEMO)))
+    _SUITE_MEMO[key] = res
+    return res
+
+
 def build_suite(ex: Executor, spec: SuiteSpec) -> tuple[list[str], list[str]]:
-    a = ex.analysis
-    lines: list[str] = []
-    origins: list[str] = []
-
-    def add(recs: list[dict], origin: str) -> None:
-        for r in recs:
-            l = a.input.encode(r)
-            lines.append(l)
-            origins.append(origin)
-
-    add(generate(a, spec.seed, spec.n_boundary, boundary_only=True), "boundary")
-    add(sweep_cases(a, spec.seed, spec.n_sweep), "sweep")
-    add(relational_cases(a, spec.seed, spec.n_relational), "relational")
-    add(generate(a, spec.seed + 1_000_003, spec.n_random), "random")
+    gl, go = generated_cases(ex, spec)
+    lines: list[str] = list(gl)
+    origins: list[str] = list(go)
     for l in spec.regression:
         lines.append(l)
         origins.append("regression")

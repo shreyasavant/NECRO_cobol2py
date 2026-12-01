@@ -20,7 +20,7 @@ services:
       - key: MAX_TEST_CASES
         value: "4000"
       - key: JOB_TIMEOUT_S
-        value: "120"
+        value: "180"
       - key: RUN_TTL_S
         value: "3600"
       - key: NECRO_SANDBOX_MEM_MB

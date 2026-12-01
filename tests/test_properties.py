@@ -198,3 +198,23 @@ def test_suite_stable_after_unrelated_hypothesis_use():
         pass
     other()
     assert build_suite(ex, spec) == before
+
+
+def test_suite_cache_is_exact(tmp_path, monkeypatch):
+    """A cached suite must be byte-identical to fresh generation, and the key must change with any parameter."""
+    from necro.verification import engine
+    p = get_program("banking")
+    ex = Executor(p)
+    spec = SuiteSpec(seed=5, n_random=300, n_boundary=100, n_sweep=300, n_relational=100)
+    engine._SUITE_MEMO.clear()
+    fresh = build_suite(ex, spec)
+    monkeypatch.setenv("NECRO_SUITE_CACHE", str(tmp_path))
+    engine._SUITE_MEMO.clear()
+    assert build_suite(ex, spec) == fresh and len(list(tmp_path.glob("*.json"))) == 1
+    engine._SUITE_MEMO.clear()
+    assert build_suite(ex, spec) == fresh            # served from the file
+    assert engine.suite_key(ex, spec) != engine.suite_key(ex, SuiteSpec(seed=6, n_random=300, n_boundary=100, n_sweep=300, n_relational=100))
+    assert engine.suite_key(ex, spec) != engine.suite_key(ex, SuiteSpec(seed=5, n_random=301, n_boundary=100, n_sweep=300, n_relational=100))
+    with_reg = build_suite(ex, SuiteSpec(seed=5, n_random=300, n_boundary=100, n_sweep=300, n_relational=100, regression=["X" * 30]))
+    assert with_reg[0][-1] == "X" * 30 and with_reg[1][-1] == "regression"
+    engine._SUITE_MEMO.clear()
