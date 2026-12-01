@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import APIRouter, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field, create_model
@@ -27,10 +27,8 @@ from necro.reports.builder import to_markdown
 from necro.sandbox.runner import DockerSandbox, SandboxError, get_sandbox
 from necro.verification.engine import Executor, compare, jsonable_dict
 
-app = FastAPI(title="NECRO", version="0.1.0",
-              description="Verified software resurrection: legacy COBOL, modern Python, independent differential validation.")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-                   allow_methods=["*"], allow_headers=["*"])
+shared = APIRouter()  # routes available in both local and public mode
+dev = APIRouter()     # local development only: uploads, orchestrated runs, run listing, artifact access
 pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="necro-run")
 RUN_ID_RE = re.compile(r"^[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$")
 
@@ -42,7 +40,7 @@ def _program(pid: str) -> Program:
         raise HTTPException(404, f"unknown program '{pid}'")
 
 
-@app.get("/api/health")
+@shared.get("/api/health")
 def health() -> dict[str, Any]:
     sb = get_sandbox()
     cobc = shutil.which("cobc")
@@ -55,12 +53,12 @@ def health() -> dict[str, Any]:
 
 # ---------------------------------------------------------------- programs
 
-@app.get("/api/programs")
+@shared.get("/api/programs")
 def programs() -> list[dict[str, Any]]:
     return [p.summary() for p in list_programs()]
 
 
-@app.get("/api/programs/{pid}")
+@shared.get("/api/programs/{pid}")
 def program_detail(pid: str) -> dict[str, Any]:
     p = _program(pid)
     from necro.agents.roles import Archaeologist
@@ -79,7 +77,7 @@ class UploadBody(BaseModel):
     source: str = Field(max_length=65536)
 
 
-@app.post("/api/programs", status_code=201)
+@dev.post("/api/programs", status_code=201)
 def upload(body: UploadBody) -> dict[str, Any]:
     try:
         p = register_upload(body.id, body.source)
@@ -106,7 +104,7 @@ def _contract_models(p: Program):
     return create_model(f"{p.id.title()}Request", **req_f), create_model(f"{p.id.title()}Response", **res_f)
 
 
-@app.get("/api/programs/{pid}/contract")
+@shared.get("/api/programs/{pid}/contract")
 def api_contract(pid: str) -> dict[str, Any]:
     p = _program(pid)
     req, res = _contract_models(p)
@@ -164,7 +162,7 @@ def _record_from_input(p: Program, inp: dict[str, str]) -> dict[str, Any]:
     return rec
 
 
-@app.post("/api/execute")
+@dev.post("/api/execute")
 def execute(body: ExecBody) -> dict[str, Any]:
     p = _program(body.program_id)
     impl = resolve_impl(p, body.implementation)
@@ -180,7 +178,7 @@ def execute(body: ExecBody) -> dict[str, Any]:
             "sandbox": ex.sandbox.name}
 
 
-@app.post("/api/modern/{pid}/process")
+@dev.post("/api/modern/{pid}/process")
 def modern_process(pid: str, body: dict[str, str], impl: str = "reference") -> dict[str, Any]:
     """The resurrected application endpoint. Executes the selected implementation inside the sandbox."""
     p = _program(pid)
@@ -199,7 +197,7 @@ def modern_process(pid: str, body: dict[str, str], impl: str = "reference") -> d
 
 class RunBody(BaseModel):
     program_id: str
-    mode: Literal["seeded", "reference", "llm"] = "seeded"
+    mode: Literal["seeded", "reference", "kiro"] = "seeded"
     seed: int = Field(1, ge=0, le=2**31)
     max_iterations: int = Field(4, ge=0, le=8)
 
@@ -208,11 +206,11 @@ def _run_job(rid: str, cfg: RunConfig) -> None:
     Orchestrator(cfg, run_id=rid).run()
 
 
-@app.post("/api/runs", status_code=202)
+@dev.post("/api/runs", status_code=202)
 def start_run(body: RunBody) -> dict[str, Any]:
     p = _program(body.program_id)
     if body.mode == "seeded" and not p.seeded():
-        raise HTTPException(400, "program has no seeded scenario; use mode=llm")
+        raise HTTPException(400, "program has no seeded scenario; use mode=kiro")
     if body.mode == "reference" and not p.correct_impl:
         raise HTTPException(400, "program has no reference modern implementation")
     cfg = RunConfig(program_id=body.program_id, mode=body.mode, seed=body.seed, max_iterations=body.max_iterations)
@@ -221,7 +219,7 @@ def start_run(body: RunBody) -> dict[str, Any]:
     return {"run_id": rid}
 
 
-@app.get("/api/runs")
+@dev.get("/api/runs")
 def runs() -> list[dict[str, Any]]:
     return store.list_runs()
 
@@ -235,20 +233,20 @@ def _run(rid: str) -> dict[str, Any]:
     return r
 
 
-@app.get("/api/runs/{rid}")
+@dev.get("/api/runs/{rid}")
 def run_detail(rid: str) -> dict[str, Any]:
     r = _run(rid)
     r["artifacts"] = store.list_artifacts(rid)
     return r
 
 
-@app.get("/api/runs/{rid}/events")
+@dev.get("/api/runs/{rid}/events")
 def run_events(rid: str, after: int = 0) -> list[dict[str, Any]]:
     _run(rid)
     return store.events_since(rid, after)
 
 
-@app.get("/api/runs/{rid}/stream")
+@dev.get("/api/runs/{rid}/stream")
 async def run_stream(rid: str, after: int = 0) -> StreamingResponse:
     _run(rid)
 
@@ -271,7 +269,7 @@ async def run_stream(rid: str, after: int = 0) -> StreamingResponse:
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
-@app.get("/api/runs/{rid}/artifacts/{name}")
+@dev.get("/api/runs/{rid}/artifacts/{name}")
 def run_artifact(rid: str, name: str, view: str = "full") -> Any:
     _run(rid)
     a = store.get_artifact(rid, name)
@@ -295,7 +293,7 @@ def run_artifact(rid: str, name: str, view: str = "full") -> Any:
     return a
 
 
-@app.get("/api/runs/{rid}/report")
+@dev.get("/api/runs/{rid}/report")
 def run_report(rid: str) -> Any:
     _run(rid)
     r = store.get_artifact(rid, "report")
@@ -304,7 +302,7 @@ def run_report(rid: str) -> Any:
     return JSONResponse(r, headers={"Content-Disposition": f'attachment; filename="necro-report-{rid}.json"'})
 
 
-@app.get("/api/runs/{rid}/report.md", response_class=PlainTextResponse)
+@dev.get("/api/runs/{rid}/report.md", response_class=PlainTextResponse)
 def run_report_md(rid: str) -> str:
     _run(rid)
     r = store.get_artifact(rid, "report")
@@ -315,7 +313,7 @@ def run_report_md(rid: str) -> str:
 
 # ---------------------------------------------------------------- benchmarks
 
-@app.get("/api/benchmarks")
+@shared.get("/api/benchmarks")
 def benchmarks() -> dict[str, Any]:
     d = ROOT / "benchmarks" / "results"
     out: dict[str, Any] = {}
@@ -328,7 +326,11 @@ def benchmarks() -> dict[str, Any]:
 # ---------------------------------------------------------------- static frontend (production build)
 
 DIST = ROOT / "frontend" / "dist"
-if DIST.exists():
+
+
+def _mount_spa(app: FastAPI) -> None:
+    if not DIST.exists():
+        return
     from fastapi.staticfiles import StaticFiles
 
     app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
@@ -337,5 +339,35 @@ if DIST.exists():
     def spa(path: str) -> FileResponse:
         if path.startswith("api/") or path == "api":
             raise HTTPException(404, "no such API route")
-        f = DIST / path
-        return FileResponse(f if path and f.is_file() and DIST in f.resolve().parents else DIST / "index.html")
+        f = (DIST / path).resolve()
+        return FileResponse(f if path and f.is_file() and DIST.resolve() in f.parents else DIST / "index.html")
+
+
+def build_app(public: bool) -> FastAPI:
+    """public=True: the hardened public demo (allow-listed programs, no uploads, no run listing, bounded jobs).
+    public=False: the local laboratory with the orchestrator, uploads and full run history."""
+    app = FastAPI(title="NECRO", version="0.2.0", docs_url=None if public else "/docs", redoc_url=None,
+                  description="Verified software resurrection: legacy COBOL, modern Python, independent differential validation.")
+    if public:
+        from necro.public import install_public
+
+        install_public(app, shared)
+    else:
+        app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+                           allow_methods=["*"], allow_headers=["*"])
+        app.include_router(shared)
+        app.include_router(dev)
+
+        @app.get("/healthz", include_in_schema=False)
+        def healthz() -> dict[str, str]:
+            return {"status": "ok"}
+    _mount_spa(app)
+    return app
+
+
+def public_demo() -> bool:
+    import os
+    return os.environ.get("PUBLIC_DEMO", "false").strip().lower() in ("1", "true", "yes")
+
+
+app = build_app(public_demo())

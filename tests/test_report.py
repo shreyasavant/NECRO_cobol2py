@@ -41,7 +41,7 @@ def test_total_tests_is_sum_of_artifacts(seeded_run):
 def test_replayed_calls_report_no_tokens(seeded_run):
     m = seeded_run[1]["report"]["metrics"]
     assert m["llm_calls_live"] == 0 and m["llm_calls_replayed"] == 3
-    assert m["tokens_input"] is None and m["tokens_output"] is None and m["estimated_cost_usd"] is None
+    assert m["tokens_input"] is None and m["tokens_output"] is None and m["kiro_credits"] is None
 
 
 def test_missing_mutation_artifact_is_null():

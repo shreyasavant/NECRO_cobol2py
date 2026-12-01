@@ -1,6 +1,6 @@
 {
  "label": "SEEDED DEMONSTRATION SCENARIO",
- "disclosure": "The initial implementation is the curated correct module with two defects injected by NECRO's defect catalog. These are NOT spontaneous model failures. Resurrection and Repair responses are recorded (replayed) so the demo needs no API key; every test, counterexample and validation result is executed live against the real COBOL binary.",
+ "disclosure": "The initial implementation is the curated correct module with two defects injected by NECRO's defect catalog. These are NOT spontaneous model failures. Repairs are pre-reviewed patches written by NECRO maintainers, not live AI output. Every test, counterexample and validation result is executed live against the real COBOL binary.",
  "injected_defects": [
   "D01",
   "D05"
@@ -15,5 +15,25 @@
    "file": "seeded/recorded_repair_2.py",
    "root_cause": "The savings interest tier check uses bal > 10000.00 but the COBOL source (IF IN-BAL >= 10000.00) applies the 3.25% rate at exactly 10000.00. Fix: use >= so the boundary value belongs to the higher tier."
   }
- ]
+ ],
+ "states": {
+  "": "seeded/state_none.py",
+  "D01": "seeded/state_D01.py",
+  "D05": "seeded/state_D05.py",
+  "D01+D05": "seeded/state_D01_D05.py"
+ },
+ "fixes": {
+  "D01": {
+   "title": "Fix D01: Banker's rounding instead of half-up",
+   "category": "decimal-rounding",
+   "root_cause": "The fee quantization in _q() uses ROUND_HALF_EVEN. COBOL ROUNDED rounds half away from zero, so exact half-cent ties must round up: a premium overdraft of 330.00 gives 330.00 * 0.0025 = 0.825, which COBOL stores as 0.83 and ROUND_HALF_EVEN gives 0.82. Fix: quantize with ROUND_HALF_UP.",
+   "author": "NECRO maintainers (reviewed before deployment)"
+  },
+  "D05": {
+   "title": "Fix D05: Savings tier boundary exclusive",
+   "category": "interest-calculation",
+   "root_cause": "The savings interest tier check uses bal > 10000.00 but the COBOL source (IF IN-BAL >= 10000.00) applies the 3.25% rate at exactly 10000.00. Fix: use >= so the boundary value belongs to the higher tier.",
+   "author": "NECRO maintainers (reviewed before deployment)"
+  }
+ }
 }

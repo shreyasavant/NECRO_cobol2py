@@ -11,7 +11,7 @@ import type { Contract, RunMode } from '../types'
 const MODE_HELP: Record<RunMode, string> = {
   seeded: 'SEEDED DEMONSTRATION SCENARIO: curated module with injected defects; recorded (replayed) repair responses.',
   reference: 'Curated reference module; validates the pipeline against a known-correct implementation.',
-  llm: 'Live LLM provider configured in the backend environment. Fails with a backend error if no provider is configured.',
+  kiro: 'LIVE KIRO: Kiro CLI headless generates and repairs the modern code. Requires LIVE_KIRO_ENABLED=true and a Kiro login on the server; otherwise the run fails with an explicit error.',
 }
 
 function UploadPanel() {
@@ -95,7 +95,7 @@ export function Chamber() {
               <fieldset>
                 <legend className="label mb-1">Run mode</legend>
                 <div className="space-y-1">
-                  {(['seeded', 'reference', 'llm'] as RunMode[]).map((m) => (
+                  {(['seeded', 'reference', 'kiro'] as RunMode[]).map((m) => (
                     <label key={m} className={`flex items-start gap-2 ${modeDisabled(m) ? 'opacity-40' : 'cursor-pointer'}`} title={modeDisabled(m) ? 'Not available for this program' : MODE_HELP[m]}>
                       <input type="radio" name="mode" value={m} checked={mode === m} disabled={!!modeDisabled(m)} onChange={() => setMode(m)} className="mt-1" />
                       <span><b className={m === 'seeded' ? 'text-amber' : ''}>{m === 'seeded' ? 'seeded (SEEDED DEMONSTRATION SCENARIO)' : m}</b><br /><span className="text-ink-dim text-[11.5px]">{MODE_HELP[m]}</span></span>

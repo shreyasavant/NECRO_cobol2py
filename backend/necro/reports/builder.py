@@ -59,7 +59,7 @@ def build_report(program: Program, run: dict[str, Any], spec: dict[str, Any],
     initial_mm = its[0]["n_mismatches"] if its else None
     tok = run["tokens"]
     live_calls = [c for c in run["llm_calls"] if not c["replayed"]]
-    costs = [c["cost_usd"] for c in live_calls if c["cost_usd"] is not None]
+    credits = [c.get("credits") for c in live_calls if c.get("credits") is not None]
     repairs = run["repairs"]
     inv = (final or {}).get("invariant_coverage")
     mutation = mutation_artifact(program.id)
@@ -74,7 +74,7 @@ def build_report(program: Program, run: dict[str, Any], spec: dict[str, Any],
         "status": {"outcome": outcome, "label": LABELS.get(outcome, outcome), "reason": run["reason"],
                    "claim": "Empirical behavioral validation on executed tests. Not formal verification."},
         "seeded_scenario": ({"disclosure": run["seeded_disclosure"], "injected_defects": run["injected_defects"]}
-                            if run["mode"] == "seeded" else None),
+                            if run["mode"] in ("seeded", "kiro-repair") else None),
         "metrics": {
             "tests_generated_total": total_cases,
             "differential_comparisons_executed": total_cases,
@@ -100,7 +100,7 @@ def build_report(program: Program, run: dict[str, Any], spec: dict[str, Any],
             "llm_calls_replayed": len(run["llm_calls"]) - len(live_calls),
             "tokens_input": tok["input"] if live_calls else None,
             "tokens_output": tok["output"] if live_calls else None,
-            "estimated_cost_usd": round(sum(costs), 6) if costs and len(costs) == len(live_calls) else None,
+            "kiro_credits": round(sum(credits), 6) if credits and len(credits) == len(live_calls) else None,
             "wall_seconds": run["wall_seconds"],
             "determinism": (final or {}).get("determinism"),
         },

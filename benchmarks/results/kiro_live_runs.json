@@ -1,0 +1,166 @@
+{
+ "generated_at": "2026-12-01T04:39:46Z",
+ "kiro_cli": "3.7.1",
+ "invocation": "kiro-cli chat --v3 --no-interactive --output-format stream-json --trust-tools= (empty temp cwd, no tools)",
+ "note": "Live Kiro CLI calls on the developer's login. Every result was validated by executing the real COBOL binary. Small sample (3 runs); not a benchmark.",
+ "runs": [
+  {
+   "run_id": "20261130-232310-0167ba",
+   "description": "Kiro CLI translates banking.cbl from source (mode kiro)",
+   "program": "banking",
+   "mode": "kiro",
+   "outcome": "VALIDATED",
+   "label": "Behaviorally validated on executed tests",
+   "sandbox": "docker",
+   "iterations": [
+    {
+     "iteration": 0,
+     "n_cases": 14273,
+     "n_mismatches": 0,
+     "n_clusters": 0
+    }
+   ],
+   "heldout": {
+    "seed": 777001,
+    "n_cases": 15776,
+    "n_mismatches": 0,
+    "passed": true,
+    "note": "Generated with a seed never used during testing or repair; failures here were not shown to the repair agent."
+   },
+   "llm_calls": [
+    {
+     "role": "resurrection",
+     "provider": "kiro-cli",
+     "model": "kiro-default",
+     "replayed": false,
+     "input_tokens": null,
+     "output_tokens": null,
+     "latency_ms": 22682.660125006805,
+     "credits": 0.2704150013266998,
+     "session_id": "sess_ec0500e7-c7bd-4389-bd5c-bd23da603585"
+    }
+   ],
+   "kiro_credits": 0.270415,
+   "repairs": [],
+   "generated_impl_sha256": [
+    "2f9db21acb75fb10bb124c90b34c21f3ee198f8ddb9846e726033e38e9d2f8f0"
+   ],
+   "cobol_sha256": "1425418dee39dffa53869c54463bc8262c7357e72129f85b764a89f741451179"
+  },
+  {
+   "run_id": "20261130-232500-398581",
+   "description": "Kiro CLI translates inventory.cbl from source (mode kiro)",
+   "program": "inventory",
+   "mode": "kiro",
+   "outcome": "VALIDATED",
+   "label": "Behaviorally validated on executed tests",
+   "sandbox": "docker",
+   "iterations": [
+    {
+     "iteration": 0,
+     "n_cases": 8295,
+     "n_mismatches": 0,
+     "n_clusters": 0
+    }
+   ],
+   "heldout": {
+    "seed": 777001,
+    "n_cases": 9795,
+    "n_mismatches": 0,
+    "passed": true,
+    "note": "Generated with a seed never used during testing or repair; failures here were not shown to the repair agent."
+   },
+   "llm_calls": [
+    {
+     "role": "resurrection",
+     "provider": "kiro-cli",
+     "model": "kiro-default",
+     "replayed": false,
+     "input_tokens": null,
+     "output_tokens": null,
+     "latency_ms": 21075.82125000772,
+     "credits": 0.23835478573797675,
+     "session_id": "sess_2ce9bbed-fb6c-47ec-a898-de90fc58eda5"
+    }
+   ],
+   "kiro_credits": 0.238355,
+   "repairs": [],
+   "generated_impl_sha256": [
+    "152f8d839c317181f4c5660c48a7cc5077aa6a1d75b60e3b7c81c378c7b4ca45"
+   ],
+   "cobol_sha256": "98f7b9048ae24f806274e4312988ba46441c353405b4f67a73fb2fbfeac8dd82"
+  },
+  {
+   "run_id": "20261130-233526-003ab7",
+   "description": "Seeded defective banking candidate, Kiro CLI repairs live (mode kiro-repair)",
+   "program": "banking",
+   "mode": "kiro-repair",
+   "outcome": "VALIDATED",
+   "label": "Behaviorally validated on executed tests",
+   "sandbox": "docker",
+   "iterations": [
+    {
+     "iteration": 0,
+     "n_cases": 14273,
+     "n_mismatches": 7,
+     "n_clusters": 3
+    },
+    {
+     "iteration": 1,
+     "n_cases": 14264,
+     "n_mismatches": 0,
+     "n_clusters": 0
+    }
+   ],
+   "heldout": {
+    "seed": 777001,
+    "n_cases": 15776,
+    "n_mismatches": 0,
+    "passed": true,
+    "note": "Generated with a seed never used during testing or repair; failures here were not shown to the repair agent."
+   },
+   "llm_calls": [
+    {
+     "role": "resurrection",
+     "provider": "replay",
+     "model": "seeded-defective-candidate",
+     "replayed": true,
+     "input_tokens": null,
+     "output_tokens": null,
+     "latency_ms": 0.0,
+     "credits": null,
+     "session_id": null
+    },
+    {
+     "role": "repair",
+     "provider": "kiro-cli",
+     "model": "kiro-default",
+     "replayed": false,
+     "input_tokens": null,
+     "output_tokens": null,
+     "latency_ms": 16623.381334007718,
+     "credits": 0.25371620381426196,
+     "session_id": "sess_87f48427-5859-4a81-9c47-b6e7ae81acc9"
+    }
+   ],
+   "kiro_credits": 0.253716,
+   "repairs": [
+    {
+     "iteration": 1,
+     "root_cause": "The `_q` helper rounds with `ROUND_HALF_EVEN`, but COBOL `ROUNDED` rounds half away from zero (half-up for positive values). Ties such as 0.825 (P withdrawal fee) and 0.365 (C interest) therefore round down to the even digit in Python, but up in COBOL. The module's docstring already says half-up, so the code contradicts its own intent. The savings case has a second bug. COBOL gives the 3.25% rate when `IN-BAL >= 10000.00`, but Python uses `bal > 10000.00`. At exactly 10000.00 Python used 2.50% (0.68) instead of 3.25% (0.89). I fixed both. The rest of the logic matches the COBOL.",
+     "diff": "--- a/impl.py\n+++ b/impl.py\n@@ -5,5 +5,4 @@\n Source references (BANKING.CBL line ranges) are noted per rule.\n \"\"\"\n-from decimal import ROUND_HALF_EVEN\n from decimal import ROUND_HALF_UP, Decimal, localcontext\n \n@@ -17,5 +16,5 @@\n \n def _q(x: Decimal) -> Decimal:\n-    return x.quantize(CENT, rounding=ROUND_HALF_EVEN)\n+    return x.quantize(CENT, rounding=ROUND_HALF_UP)\n \n \n@@ -80,5 +79,5 @@\n         return {\"status\": \"OK\", \"reason\": \"\", \"bal\": bal, \"fee\": Decimal(\"0.00\"), \"interest\": Decimal(\"0.00\")}\n     if cat == \"S\":\n-        rate = Decimal(\"0.0325\") if bal > Decimal(\"10000.00\") else Decimal(\"0.0250\")\n+        rate = Decimal(\"0.0325\") if bal >= Decimal(\"10000.00\") else Decimal(\"0.0250\")\n     elif cat == \"C\":\n         rate = Decimal(\"0.0010\")\n",
+     "clusters_before": 3,
+     "clusters_after": 0,
+     "mismatches_before": 7,
+     "mismatches_after": 0,
+     "replayed": false
+    }
+   ],
+   "generated_impl_sha256": [
+    "690883a21c9bdb573ff186d988ddde83a5612776212b87ad69bbc1451a181d39",
+    "5bed265dcdd8d0919cbe47b17457f0775ebda6552cbdbdd04612ce01f0aaf601"
+   ],
+   "cobol_sha256": "1425418dee39dffa53869c54463bc8262c7357e72129f85b764a89f741451179"
+  }
+ ]
+}

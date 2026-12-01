@@ -21,7 +21,7 @@ describe('formatMetric', () => {
 
 describe('MetricCell', () => {
   it('shows — with a tooltip for null metrics', () => {
-    render(<MetricCell name="estimated_cost_usd" value={null} />)
+    render(<MetricCell name="kiro_credits" value={null} />)
     const el = screen.getByText('—')
     expect(el).toHaveAttribute('title', 'not available for this run')
     expect(screen.queryByText('0')).toBeNull()

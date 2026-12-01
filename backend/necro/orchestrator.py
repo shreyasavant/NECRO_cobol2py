@@ -31,7 +31,7 @@ STAGES = ["LEGACY", "ARCHAEOLOGY", "SPECIFICATION", "RESURRECTION", "TESTING", "
 @dataclass
 class RunConfig:
     program_id: str
-    mode: str = "seeded"  # seeded | reference | llm
+    mode: str = "seeded"  # seeded | reference | kiro | kiro-repair
     seed: int = 1
     heldout_seed: int = 777_001
     max_iterations: int = 4
@@ -43,6 +43,17 @@ class RunConfig:
     n_relational: int = 4000
     n_heldout_random: int = 3000
     sandbox: str | None = None
+
+
+class _Split:
+    """Resurrection from one provider (bundled seeded candidate), repair from another (live Kiro)."""
+    name = "split"
+
+    def __init__(self, resurrect: LLMProvider, repair: LLMProvider) -> None:
+        self.r, self.p = resurrect, repair
+
+    def complete(self, role: str, system: str, prompt: str, max_tokens: int = 4096):
+        return (self.r if role == "resurrect" else self.p).complete(role, system, prompt, max_tokens)
 
 
 class ReferenceChanged(RuntimeError):
@@ -85,7 +96,8 @@ class Orchestrator:
     def record_llm(self, role: str, resp) -> None:
         self.llm_calls.append({"role": role, "provider": resp.provider, "model": resp.model, "replayed": resp.replayed,
                                "input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens,
-                               "latency_ms": resp.latency_ms, "cost_usd": resp.cost_usd()})
+                               "latency_ms": resp.latency_ms, "credits": resp.credits,
+                               "session_id": resp.session_id})
         self.tokens_in += resp.input_tokens or 0
         self.tokens_out += resp.output_tokens or 0
         self.emit(role, "llm_call", self.llm_calls[-1])
@@ -107,6 +119,15 @@ class Orchestrator:
             assert self.program.correct_impl
             return ReplayProvider({"resurrect": ["```python\n" + self.program.correct_impl.read_text() + "```"]},
                                   label="curated-reference-module")
+        if self.cfg.mode == "kiro-repair":
+            # Seeded defective candidate (bundled, labeled) + LIVE Kiro CLI repairs.
+            sc = self.program.seeded()
+            if not sc:
+                raise LLMError(f"program '{self.program.id}' has no seeded scenario")
+            live = provider_from_env()
+            seeded = ReplayProvider({"resurrect": ["```python\n" + (self.program.modern_dir / sc["resurrect"]).read_text() + "```"]},
+                                    label="seeded-defective-candidate")
+            return _Split(seeded, live)
         return provider_from_env()
 
     def suite(self, seed: int, regression: list[str], heldout: bool = False) -> SuiteSpec:
@@ -264,8 +285,12 @@ class Orchestrator:
             "sandbox": ex.sandbox.name if ex else None,
             "exec_records": [r.to_json() for r in ex.records] if ex else [],
             "reference_sha256": ref_sha, "reference_intact": self.reference_intact,
-            "seeded_disclosure": (self.program.seeded() or {}).get("disclosure") if cfg.mode == "seeded" else None,
-            "injected_defects": (self.program.seeded() or {}).get("injected_defects") if cfg.mode == "seeded" else None,
+            "seeded_disclosure": ((self.program.seeded() or {}).get("disclosure") if cfg.mode == "seeded" else
+                                  "The starting implementation is the bundled seeded candidate with catalogued defects "
+                                  "injected on purpose; every repair in this run was generated live by Kiro CLI."
+                                  if cfg.mode == "kiro-repair" else None),
+            "injected_defects": ((self.program.seeded() or {}).get("injected_defects")
+                                 if cfg.mode in ("seeded", "kiro-repair") else None),
         }
         try:
             self.stage("AUDIT", "started")

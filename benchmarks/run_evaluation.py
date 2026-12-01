@@ -14,7 +14,7 @@ mismatches/violations on that suite.
 
 IMPORTANT, what repair means here: no API key is assumed. Repairs are RECORDED PATCHES (the correct module) replayed
 by the Repair agent, so `repair_rate` measures whether each configuration's validation machinery detects the
-defect and accepts a correct fix, NOT an LLM's debugging ability. Run with --live (needs NECRO_LLM_* env) for a live
+defect and accepts a correct fix, NOT an LLM's debugging ability. Run with --live (needs LIVE_KIRO_ENABLED=true and a Kiro CLI login) for a live
 repair agent.
 """
 import json, sys, tempfile, time

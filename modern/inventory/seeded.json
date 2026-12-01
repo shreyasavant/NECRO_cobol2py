@@ -1,6 +1,6 @@
 {
  "label": "SEEDED DEMONSTRATION SCENARIO",
- "disclosure": "The initial implementation is the curated correct module with two defects injected by NECRO's defect catalog. These are NOT spontaneous model failures. Resurrection and Repair responses are recorded (replayed) so the demo needs no API key; every test, counterexample and validation result is executed live against the real COBOL binary.",
+ "disclosure": "The initial implementation is the curated correct module with two defects injected by NECRO's defect catalog. These are NOT spontaneous model failures. Repairs are pre-reviewed patches written by NECRO maintainers, not live AI output. Every test, counterexample and validation result is executed live against the real COBOL binary.",
  "injected_defects": [
   "I01",
   "I03"
@@ -15,5 +15,25 @@
    "file": "seeded/recorded_repair_2.py",
    "root_cause": "The 10% volume discount uses qty > 100 but the COBOL EVALUATE tests WS-QTY-ABS >= 100. Fix: use >= so exactly 100 units earns the 10% tier."
   }
- ]
+ ],
+ "states": {
+  "": "seeded/state_none.py",
+  "I01": "seeded/state_I01.py",
+  "I03": "seeded/state_I03.py",
+  "I01+I03": "seeded/state_I01_I03.py"
+ },
+ "fixes": {
+  "I01": {
+   "title": "Fix I01: Banker's rounding on order total",
+   "category": "decimal-rounding",
+   "root_cause": "The order total is quantized with ROUND_HALF_EVEN. COBOL COMPUTE ... ROUNDED is half-up, so an exact half-cent total such as 1 x 0.05 x 90 / 100 = 0.045 must become 0.05, not 0.04. Fix: quantize with ROUND_HALF_UP.",
+   "author": "NECRO maintainers (reviewed before deployment)"
+  },
+  "I03": {
+   "title": "Fix I03: Bulk discount tier boundary",
+   "category": "off-by-one",
+   "root_cause": "The 10% volume discount uses qty > 100 but the COBOL EVALUATE tests WS-QTY-ABS >= 100. Fix: use >= so exactly 100 units earns the 10% tier.",
+   "author": "NECRO maintainers (reviewed before deployment)"
+  }
+ }
 }

@@ -30,7 +30,8 @@ from pathlib import Path
 MAX_OUTPUT_BYTES = 8 * 1024 * 1024
 DEFAULT_TIMEOUT_S = 30.0
 ROOT = Path(__file__).resolve().parents[3]
-BUILD_DIR = Path(os.environ.get("NECRO_DATA_DIR", ROOT / "data")) / "build"
+BUILD_DIR = Path(os.environ.get("NECRO_BUILD_DIR") or Path(os.environ.get("NECRO_DATA_DIR", ROOT / "data")) / "build")
+SANDBOX_MEM_BYTES = int(os.environ.get("NECRO_SANDBOX_MEM_MB", "1024")) * 1024 * 1024
 PYRUNNER = Path(__file__).with_name("pyrunner.py")
 DOCKER_IMAGE = os.environ.get("NECRO_SANDBOX_IMAGE", "necro-sandbox:latest")
 
@@ -118,7 +119,10 @@ class LocalSandbox:
     def __init__(self) -> None:
         self._seatbelt = platform.system() == "Darwin" and shutil.which("sandbox-exec") is not None
         self.cobc = shutil.which("cobc")
-        BUILD_DIR.mkdir(parents=True, exist_ok=True)
+        try:
+            BUILD_DIR.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass  # read-only precompiled build directory (production image)
 
     def _wrap(self, argv: list[str], tmp: str) -> list[str]:
         if not self._seatbelt:
@@ -155,7 +159,7 @@ class LocalSandbox:
         stdin = "".join(l + "\n" for l in lines)
         with tempfile.TemporaryDirectory(prefix="necro-r-") as tmp:
             argv = self._wrap([str(prog.binary)], tmp)
-            out, err, rc, to, tr, ms = _run(argv, stdin, timeout, tmp, self._env(tmp), _limits(int(timeout) + 5, 1 << 30))
+            out, err, rc, to, tr, ms = _run(argv, stdin, timeout, tmp, self._env(tmp), _limits(int(timeout) + 5, SANDBOX_MEM_BYTES))
         return RunResult(out, ExecRecord("cobol", self.name, ms, rc, to, tr, len(lines), err, prog.source_sha256))
 
     def run_python(self, impl: Path, requests: list[dict], timeout: float = DEFAULT_TIMEOUT_S) -> RunResult:
@@ -166,7 +170,7 @@ class LocalSandbox:
             runner = Path(tmp) / "pyrunner.py"
             shutil.copyfile(PYRUNNER, runner)
             argv = self._wrap([sys.executable, "-I", str(runner), str(tmp_impl)], tmp)
-            out, err, rc, to, tr, ms = _run(argv, stdin, timeout, tmp, self._env(tmp), _limits(int(timeout) + 5, 1 << 30))
+            out, err, rc, to, tr, ms = _run(argv, stdin, timeout, tmp, self._env(tmp), _limits(int(timeout) + 5, SANDBOX_MEM_BYTES))
         return RunResult(out, ExecRecord("python", self.name, ms, rc, to, tr, len(requests), err, sha256_file(impl)))
 
 

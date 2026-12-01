@@ -90,7 +90,7 @@ export interface JsonSchema {
   properties: Record<string, { title?: string; type?: string; description?: string }>
 }
 
-export type RunMode = 'seeded' | 'reference' | 'llm'
+export type RunMode = 'seeded' | 'reference' | 'kiro'
 
 export interface RunSummary {
   id: string

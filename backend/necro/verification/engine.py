@@ -39,10 +39,27 @@ def from_wire(d: dict[str, Any]) -> dict[str, Any]:
     return {k: (Decimal(v["__d"]) if isinstance(v, dict) and "__d" in v else v) for k, v in d.items()}
 
 
+class JobTimeout(RuntimeError):
+    """The job's wall-clock deadline passed. Reported as an explicit timeout, never as a result."""
+
+
+LEGACY_CACHE_MAX = 250_000
+
+
 class Executor:
-    """Binds a program to a sandbox; caches the (deterministic) legacy outputs by input line."""
+    """Binds a program to a sandbox; caches the (deterministic) legacy outputs by input line.
+    `deadline` (time.monotonic() value) bounds every sandbox call made through this executor."""
 
     _legacy_cache: dict[tuple[str, str], str] = {}
+    deadline: float | None = None
+
+    def timeout(self, default: float = 30.0) -> float:
+        if self.deadline is None:
+            return default
+        left = self.deadline - time.monotonic()
+        if left <= 0:
+            raise JobTimeout("job wall-clock budget exhausted")
+        return max(0.5, min(default, left))
 
     def __init__(self, program: Program, sandbox_mode: str | None = None) -> None:
         self.program = program
@@ -71,26 +88,34 @@ class Executor:
 
     def run_legacy(self, lines: list[str]) -> list[str]:
         key = self.compiled.source_sha256
+        fresh: dict[str, str] = {}
         missing = [l for l in dict.fromkeys(lines) if (key, l) not in self._legacy_cache]
         if missing:
             for chunk_start in range(0, len(missing), 20000):
                 chunk = missing[chunk_start: chunk_start + 20000]
-                res = self.sandbox.run_cobol(self.compiled, chunk)
+                if len(self._legacy_cache) > LEGACY_CACHE_MAX:
+                    self._legacy_cache.clear()  # bounded memory; entries are recomputable
+                res = self.sandbox.run_cobol(self.compiled, chunk, self.timeout())
                 self.records.append(res.record)
                 self.legacy_runs += 1
+                if res.record.timed_out and self.deadline is not None and time.monotonic() >= self.deadline - 0.5:
+                    raise JobTimeout("legacy execution hit the job deadline")
                 if res.record.timed_out or res.record.returncode not in (0, None) or len(res.lines) != len(chunk):
                     raise SandboxError(
                         f"legacy execution failed: rc={res.record.returncode} timeout={res.record.timed_out} "
                         f"got {len(res.lines)}/{len(chunk)} lines; stderr={res.record.stderr[:300]}")
+                fresh.update(zip(chunk, res.lines))
                 for l, o in zip(chunk, res.lines):
                     self._legacy_cache[(key, l)] = o
-        return [self._legacy_cache[(key, l)] for l in lines]
+        return [self._legacy_cache.get((key, l)) or fresh[l] for l in lines]
 
     def run_modern(self, impl: Path, lines: list[str]) -> list[Json]:
         """Returns per-line dict with API keys, or {'__error__': ...}. Raises SandboxError on harness failure."""
         reqs = [to_wire(self.in_api(l)) for l in lines]
-        res = self.sandbox.run_python(impl, reqs)
+        res = self.sandbox.run_python(impl, reqs, self.timeout())
         self.records.append(res.record)
+        if res.record.timed_out and self.deadline is not None and time.monotonic() >= self.deadline - 0.5:
+            raise JobTimeout("modern execution hit the job deadline")
         if res.lines and res.lines[0].startswith('{"__fatal__"'):
             msg = json.loads(res.lines[0])["__fatal__"]
             return [{"__error__": f"module load failed: {msg}"} for _ in lines]
@@ -326,6 +351,8 @@ def shrink(ex: Executor, impl: Path, mm: Mismatch, max_rounds: int = 60) -> Json
     cur, cur_c, steps, runs = rec, _complexity(ex, rec, pools), 0, 0
     sig = mm.signature
     for _ in range(max_rounds):
+        if ex.deadline is not None and time.monotonic() >= ex.deadline:
+            raise JobTimeout("shrinking hit the job deadline")
         cands = [c for c in _candidates(ex, cur, pools) if _complexity(ex, c, pools) < cur_c]
         if not cands:
             break
@@ -418,7 +445,7 @@ def validate(ex: Executor, impl: Path, spec: SuiteSpec, progress: Callable[[str,
     mod_det = mod1 == mod2
     # determinism of the reference: re-run bypassing the cache on a sample
     sample = lines[:: max(1, len(lines) // 300)]
-    res = ex.sandbox.run_cobol(ex.compiled, sample)
+    res = ex.sandbox.run_cobol(ex.compiled, sample, ex.timeout())
     ex.records.append(res.record)
     leg_det = res.lines == [ex._legacy_cache[(ex.compiled.source_sha256, l)] for l in sample]
     mms = compare(ex, lines, leg1, mod1, origins)

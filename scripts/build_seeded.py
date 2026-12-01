@@ -14,9 +14,9 @@ sys.path.insert(0, str(ROOT / "backend"))
 from necro.defects import apply_defects  # noqa: E402
 
 DISCLOSURE = ("The initial implementation is the curated correct module with two defects injected by NECRO's defect "
-              "catalog. These are NOT spontaneous model failures. Resurrection and Repair responses are recorded "
-              "(replayed) so the demo needs no API key; every test, counterexample and validation result is executed "
-              "live against the real COBOL binary.")
+              "catalog. These are NOT spontaneous model failures. Repairs are pre-reviewed patches written by NECRO "
+              "maintainers, not live AI output. Every test, counterexample and validation result is executed live against "
+              "the real COBOL binary.")
 
 SCENARIOS = {
     "banking": {
@@ -41,19 +41,35 @@ SCENARIOS = {
     },
 }
 
+import itertools  # noqa: E402
+
 for pid, sc in SCENARIOS.items():
     base = ROOT / "modern" / pid
     correct = (base / "correct.py").read_text()
     defs = {d["id"]: d for d in json.loads((base / "defects.json").read_text())["defects"]}
     sd = base / "seeded"
     sd.mkdir(exist_ok=True)
+    for old in sd.glob("*.py"):
+        old.unlink()
     (sd / "initial.py").write_text(apply_defects(correct, [defs[i] for i in sc["defects"]]))
+    # orchestrator replay sequence (fixed order)
     repairs = []
     for n, (remaining, cause) in enumerate(sc["repairs"], 1):
         src = apply_defects(correct, [defs[remaining]]) if remaining else correct
         (sd / f"recorded_repair_{n}.py").write_text(src)
         repairs.append({"file": f"seeded/recorded_repair_{n}.py", "root_cause": cause})
+    # public mode: every reachable state (subset of remaining defects) as a reviewed artifact, plus one
+    # reviewed fix description per defect. NECRO picks the fix by executing candidates on the counterexamples.
+    states = {}
+    for k in range(len(sc["defects"]) + 1):
+        for rem in itertools.combinations(sc["defects"], k):
+            name = "state_" + ("_".join(rem) if rem else "none") + ".py"
+            (sd / name).write_text(apply_defects(correct, [defs[i] for i in rem]))
+            states["+".join(rem)] = f"seeded/{name}"
+    causes = {d: c for d, c in zip(sc["defects"], [c for _, c in sc["repairs"]])}  # repairs[i] fixes defects[i]
+    fixes = {d: {"title": f"Fix {d}: {defs[d]['title']}", "category": defs[d]["category"], "root_cause": causes[d],
+                 "author": "NECRO maintainers (reviewed before deployment)"} for d in sc["defects"]}
     (base / "seeded.json").write_text(json.dumps({
         "label": "SEEDED DEMONSTRATION SCENARIO", "disclosure": DISCLOSURE, "injected_defects": sc["defects"],
-        "resurrect": "seeded/initial.py", "repairs": repairs}, indent=1))
-    print(f"{pid}: seeded scenario written ({', '.join(sc['defects'])})")
+        "resurrect": "seeded/initial.py", "repairs": repairs, "states": states, "fixes": fixes}, indent=1))
+    print(f"{pid}: seeded scenario written ({', '.join(sc['defects'])}; {len(states)} reviewed states)")

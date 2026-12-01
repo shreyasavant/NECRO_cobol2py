@@ -87,11 +87,10 @@ def test_reference_change_aborts_run(monkeypatch):
 
 
 def test_no_live_provider_without_env(monkeypatch):
-    for k in ("NECRO_LLM_PROVIDER", "NECRO_LLM_API_KEY", "ANTHROPIC_API_KEY"):
-        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("LIVE_KIRO_ENABLED", "false")
     with pytest.raises(LLMError):
         provider_from_env()
-    res = Orchestrator(fast_cfg(mode="llm")).run()
+    res = Orchestrator(fast_cfg(mode="kiro")).run()
     assert res["outcome"] == "ERROR"
 
 
@@ -137,7 +136,7 @@ def test_repair_record_matches_next_iteration(seeded_run):
 def test_replay_provider_contract():
     p = ReplayProvider({"a": ["x"]})
     r = p.complete("a", "", "")
-    assert r.replayed and r.input_tokens is None and r.cost_usd() is None
+    assert r.replayed and r.input_tokens is None and r.credits is None and r.cost_usd() is None
     with pytest.raises(LLMError):
         p.complete("a", "", "")
 
@@ -150,7 +149,7 @@ def test_runs_reproducible_from_config():
 
 
 def test_secrets_not_persisted(monkeypatch):
-    monkeypatch.setenv("NECRO_LLM_API_KEY", "sk-test-SECRET-123456")
+    monkeypatch.setenv("KIRO_API_KEY", "ksk-test-SECRET-123456")
     o = Orchestrator(fast_cfg(mode="reference"))
     o.run()
     blob = json.dumps(store.events_since(o.run_id)) + json.dumps([store.get_artifact(o.run_id, n) for n in store.list_artifacts(o.run_id)], default=str)
