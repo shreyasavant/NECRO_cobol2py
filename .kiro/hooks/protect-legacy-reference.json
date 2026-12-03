@@ -3,12 +3,12 @@
   "hooks": [
     {
       "name": "block-legacy-writes",
-      "description": "Block write tools that target legacy/ (the immutable COBOL oracle). Exit code 2 blocks the tool call.",
+      "description": "Block write tools whose target path is inside the immutable COBOL oracle directory. Checks path arguments only (not file content), resolves relative paths and '..', fails closed. Exit code 2 blocks the tool call.",
       "trigger": "PreToolUse",
       "matcher": "write",
       "action": {
         "type": "command",
-        "command": "if grep -qE '(^|[\"/])legacy/'; then echo 'BLOCKED: legacy/ is the immutable COBOL oracle and must not be modified.' >&2; exit 2; fi"
+        "command": "python3 \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)/scripts/guard_legacy_write.py\""
       }
     },
     {
@@ -16,7 +16,10 @@
       "description": "A file under legacy/ changed (or shell/other tooling did it): run the protected reference check.",
       "trigger": "PostFileSave",
       "matcher": "(^|/)legacy/",
-      "action": { "type": "command", "command": "make verify-reference" },
+      "action": {
+        "type": "command",
+        "command": "make verify-reference"
+      },
       "timeout": 120
     },
     {
@@ -33,14 +36,20 @@
       "name": "verify-reference-after-legacy-create",
       "trigger": "PostFileCreate",
       "matcher": "(^|/)legacy/",
-      "action": { "type": "command", "command": "make verify-reference" },
+      "action": {
+        "type": "command",
+        "command": "make verify-reference"
+      },
       "timeout": 120
     },
     {
       "name": "verify-reference-after-legacy-delete",
       "trigger": "PostFileDelete",
       "matcher": "(^|/)legacy/",
-      "action": { "type": "command", "command": "make verify-reference" },
+      "action": {
+        "type": "command",
+        "command": "make verify-reference"
+      },
       "timeout": 120
     }
   ]

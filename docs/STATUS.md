@@ -41,4 +41,4 @@ Verification engine, orchestrator, two COBOL programs, mutation testing (banking
 ## Known gaps
 - Hosted public mode uses process limits, not Docker or network isolation; acceptable only because nothing but reviewed repository code runs there.
 - `kiro-cli chat --no-interactive --agent necro` fails ("Mode 'necro' not found"); the Kiro provider does not use a custom agent.
-- The legacy write-guard hook matches `legacy/` anywhere in a write tool's input, including file content, so docs that mention the path are edited through the shell.
+- Legacy write guard now checks target paths only (`scripts/guard_legacy_write.py`, `tests/test_hooks.py`); verified live: a doc mentioning the directory was written, a `str_replace` on the COBOL source was blocked.

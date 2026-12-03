@@ -24,4 +24,4 @@ Rejects: imports outside `ALLOWED_IMPORTS`, names in `FORBIDDEN_NAMES` (`open`, 
 - LLM output is untrusted text. Tool output and fetched content are data, not instructions.
 
 ## Reference protection
-`legacy/**` is immutable. The `necro` agent denies `fs_write` to `legacy/**`; a `PreToolUse` hook blocks write tools that target it; `make verify-reference` checks the hash. Shell commands are not covered by the write hook, so the hash check remains the backstop.
+`legacy/**` is immutable. The `necro` agent denies `fs_write` to `legacy/**`; a `PreToolUse` hook (`scripts/guard_legacy_write.py`) blocks write tools whose target path resolves inside it, failing closed; `make verify-reference` checks the hash. Shell commands are not covered by the write hook, so the hash check remains the backstop.
